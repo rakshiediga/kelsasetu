@@ -67,30 +67,18 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </button>
 
-        {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-1">
+        {/* Desktop Nav — Clean 2-role navigation */}
+        <nav className="hidden md:flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/70">
           <button
             onClick={() => navClick('marketplace')}
-            className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 ${
-              activeView === 'marketplace'
-                ? 'bg-teal-50 text-teal-700'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-1.5 ${
+              activeView === 'marketplace' || activeView === 'customer-bookings'
+                ? 'bg-white text-teal-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Search className="w-4 h-4" />
             {t.findWorkers}
-          </button>
-
-          <button
-            onClick={() => navClick('customer-bookings')}
-            className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 ${
-              activeView === 'customer-bookings'
-                ? 'bg-teal-50 text-teal-700'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
-          >
-            <CalendarCheck className="w-4 h-4" />
-            {t.myBookings}
           </button>
 
           <button
@@ -101,16 +89,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onOpenAuth('worker', 'login');
               }
             }}
-            className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 ${
+            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-1.5 ${
               activeView === 'worker-dashboard'
-                ? 'bg-teal-50 text-teal-700'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ? 'bg-white text-teal-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Briefcase className="w-4 h-4" />
             {t.workerPortal}
           </button>
+        </nav>
 
+        {/* Auth Actions */}
+        <div className="hidden md:flex items-center gap-2 shrink-0">
           <button
             onClick={() => {
               if (session?.role === 'admin') {
@@ -119,19 +110,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onOpenAuth('admin', 'login');
               }
             }}
-            className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 ${
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 ${
               activeView === 'admin-panel'
                 ? 'bg-slate-900 text-white'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
             }`}
+            title="Admin Control Panel"
           >
-            <ShieldCheck className="w-4 h-4" />
+            <ShieldCheck className="w-3.5 h-3.5" />
             {t.admin}
           </button>
-        </nav>
 
-        {/* Auth Actions */}
-        <div className="hidden md:flex items-center gap-2 shrink-0">
           <button
             onClick={onToggleLang}
             className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-1 transition-colors"
@@ -205,13 +194,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => navClick('marketplace')}
             className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-700 flex items-center gap-2"
           >
-            <Search className="w-4 h-4" /> Find Workers
-          </button>
-          <button
-            onClick={() => navClick('customer-bookings')}
-            className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-700 flex items-center gap-2"
-          >
-            <CalendarCheck className="w-4 h-4" /> My Bookings
+            <Search className="w-4 h-4" /> {t.findWorkers}
           </button>
           <button
             onClick={() => {
@@ -221,7 +204,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }}
             className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-700 flex items-center gap-2"
           >
-            <Briefcase className="w-4 h-4" /> Worker Portal
+            <Briefcase className="w-4 h-4" /> {t.workerPortal}
           </button>
           <button
             onClick={() => {
@@ -231,7 +214,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }}
             className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-2"
           >
-            <ShieldCheck className="w-4 h-4" /> Admin Panel
+            <ShieldCheck className="w-4 h-4" /> {t.admin}
           </button>
           <div className="pt-2 border-t border-slate-100 flex gap-2">
             {session ? (

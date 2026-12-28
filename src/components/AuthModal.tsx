@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   User,
@@ -68,6 +68,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [servicePhotoUrl, setServicePhotoUrl] = useState<string>('');
   const [servicePhotoTitle, setServicePhotoTitle] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setRole(defaultRole);
+      setMode(defaultMode);
+      setError('');
+    }
+  }, [isOpen, defaultRole, defaultMode]);
 
   if (!isOpen) return null;
 

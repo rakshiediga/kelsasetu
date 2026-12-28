@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Wrench } from 'lucide-react';
+import { Wrench, Search, CalendarCheck } from 'lucide-react';
 import type { AppData, Booking, Category, Customer, Session, UserRole, Worker } from './types';
 import { generateId, loadData, resetData, saveData } from './data/store';
 import {
@@ -406,6 +406,42 @@ export function App() {
       />
 
       <main className="flex-1">
+        {/* Clean Customer Sub-tabs inside Find Workers */}
+        {(activeView === 'marketplace' || activeView === 'customer-bookings') && (
+          <div className="bg-white border-b border-slate-200/80">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 py-2.5">
+              <button
+                onClick={() => setActiveView('marketplace')}
+                className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all ${
+                  activeView === 'marketplace'
+                    ? 'bg-teal-600 text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Search className="w-3.5 h-3.5" />
+                {lang === 'kn' ? 'ಕೆಲಸಗಾರರನ್ನು ಹುಡುಕಿ' : 'Search & Book'}
+              </button>
+              <button
+                onClick={() => {
+                  if (data.session?.role === 'customer') {
+                    setActiveView('customer-bookings');
+                  } else {
+                    openAuth('customer', 'login');
+                  }
+                }}
+                className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all ${
+                  activeView === 'customer-bookings'
+                    ? 'bg-teal-600 text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <CalendarCheck className="w-3.5 h-3.5" />
+                {lang === 'kn' ? 'ನನ್ನ ಬುಕಿಂಗ್' : 'My Bookings'}
+              </button>
+            </div>
+          </div>
+        )}
+
         {activeView === 'marketplace' && (
           <MarketplaceView
             categories={data.categories}
