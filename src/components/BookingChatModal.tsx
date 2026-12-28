@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { Booking, ChatMediaType, ChatMessage, UserRole } from '../types';
 import { generateId } from '../data/store';
+import { syncBookingToCloud } from '../data/supabaseSync';
 import { supabase } from '../lib/supabase';
 import { compressImageToDataUrl } from '../utils/image';
 
@@ -82,71 +83,115 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
   const timerRef = useRef<number | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
+  const bookingId = booking?.id ?? null;
+  const bookingRef = useRef<Booking | null>(booking);
+  bookingRef.current = booking;
+
   useEffect(() => {
-    if (!booking) return;
-    setMessages(loadLocalMessages(booking.id));
+    if (!bookingId) return;
+    setMessages(loadLocalMessages(bookingId));
 
-    if (!supabase) return;
-    const client = supabase;
-    client
-      .from('messages')
-      .select('*')
-      .eq('booking_id', booking.id)
-      .order('created_at', { ascending: true })
-      .then(({ data, error }) => {
-        if (!error && data) {
-          const mapped: ChatMessage[] = data.map((r: any) => ({
-            id: r.id,
-            bookingId: r.booking_id,
-            senderRole: r.sender_role,
-            senderName: r.sender_name,
-            text: r.text ?? '',
-            mediaType: r.media_type,
-            mediaUrl: r.media_url ?? undefined,
-            createdAt: r.created_at,
-          }));
-          setMessages(mapped);
-          saveLocalMessages(booking.id, mapped);
+    const storageKey = `${CHAT_STORAGE_PREFIX}${bookingId}`;
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === storageKey && e.newValue) {
+        try {
+          setMessages(JSON.parse(e.newValue) as ChatMessage[]);
+        } catch {
+          // ignore malformed storage value
         }
-      });
+      }
+    };
+    window.addEventListener('storage', handleStorage);
 
+    if (!supabase) {
+      return () => {
+        window.removeEventListener('storage', handleStorage);
+      };
+    }
+
+    const client = supabase;
+    let active = true;
+
+    const mapRow = (r: any): ChatMessage => ({
+      id: r.id,
+      bookingId: r.booking_id,
+      senderRole: r.sender_role,
+      senderName: r.sender_name,
+      text: r.text ?? '',
+      mediaType: r.media_type,
+      mediaUrl: r.media_url ?? undefined,
+      createdAt: r.created_at,
+    });
+
+    const mergeMessages = (prev: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] => {
+      const byId = new Map<string, ChatMessage>();
+      for (const m of prev) byId.set(m.id, m);
+      for (const m of incoming) byId.set(m.id, m);
+      return Array.from(byId.values()).sort(
+        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+    };
+
+    const fetchMessages = async () => {
+      const { data, error } = await client
+        .from('messages')
+        .select('*')
+        .eq('booking_id', bookingId)
+        .order('created_at', { ascending: true });
+      if (!active) return;
+      if (error) {
+        console.error('Failed to fetch chat messages:', error);
+        return;
+      }
+      if (data) {
+        const mapped = data.map(mapRow);
+        setMessages((prev) => {
+          const merged = mapped.length === 0 && prev.length > 0 ? prev : mergeMessages(prev, mapped);
+          saveLocalMessages(bookingId, merged);
+          return merged;
+        });
+      }
+    };
+
+    void fetchMessages();
+
+    // Realtime subscription for instant cross-device delivery
     const channel = client
-      .channel(`chat-${booking.id}`)
+      .channel(`chat-${bookingId}`)
       .on(
         'postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
           table: 'messages',
-          filter: `booking_id=eq.${booking.id}`,
+          filter: `booking_id=eq.${bookingId}`,
         },
         (payload: any) => {
           const r = payload.new;
-          if (!r) return;
-          const incoming: ChatMessage = {
-            id: r.id,
-            bookingId: r.booking_id,
-            senderRole: r.sender_role,
-            senderName: r.sender_name,
-            text: r.text ?? '',
-            mediaType: r.media_type,
-            mediaUrl: r.media_url ?? undefined,
-            createdAt: r.created_at,
-          };
+          if (!r || !r.id) return;
+          const incoming = mapRow(r);
           setMessages((prev) => {
             if (prev.some((m) => m.id === incoming.id)) return prev;
-            const next = [...prev, incoming];
-            saveLocalMessages(booking.id, next);
+            const next = mergeMessages(prev, [incoming]);
+            saveLocalMessages(bookingId, next);
             return next;
           });
         }
       )
       .subscribe();
 
+    // Fallback polling in case Realtime is interrupted or not enabled on table
+    const pollId = window.setInterval(() => {
+      void fetchMessages();
+    }, 3000);
+
     return () => {
+      active = false;
+      window.removeEventListener('storage', handleStorage);
+      window.clearInterval(pollId);
       void client.removeChannel(channel);
     };
-  }, [booking]);
+  }, [bookingId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -171,7 +216,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       return next;
     });
     if (supabase) {
-      await supabase.from('messages').insert({
+      const row = {
         id: newMsg.id,
         booking_id: newMsg.bookingId,
         sender_role: newMsg.senderRole,
@@ -180,7 +225,24 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
         media_type: newMsg.mediaType,
         media_url: newMsg.mediaUrl ?? null,
         created_at: newMsg.createdAt,
-      });
+      };
+      let { error } = await supabase.from('messages').insert(row);
+
+      // If parent booking row is missing in Supabase (e.g., pre-book inquiry or sync race),
+      // upsert the booking first and retry inserting the message.
+      if (error && (error.code === '23503' || error.message.toLowerCase().includes('foreign key'))) {
+        const currentBooking = bookingRef.current || booking;
+        const syncRes = await syncBookingToCloud(currentBooking);
+        if (syncRes.ok) {
+          const retry = await supabase.from('messages').insert(row);
+          error = retry.error;
+        }
+      }
+
+      if (error) {
+        console.error('Failed to save chat message to cloud:', error);
+        onToast('error', `Message sync failed: ${error.message}`);
+      }
     }
   };
 
@@ -221,6 +283,12 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
     try {
       const ext = file.name.split('.').pop()?.toLowerCase() || 'mp4';
       const cloudUrl = await uploadChatMedia(file, ext);
+      if (supabase && !cloudUrl) {
+        onToast('error', 'Video upload failed. Check Supabase storage bucket permissions.');
+        setSending(false);
+        e.target.value = '';
+        return;
+      }
       const finalUrl = cloudUrl || URL.createObjectURL(file);
       await pushMessage('Video', 'video', finalUrl);
       onToast('success', cloudUrl ? 'Video sent!' : 'Video attached locally.');
@@ -248,6 +316,11 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
         const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
         setSending(true);
         const cloudUrl = await uploadChatMedia(blob, 'webm');
+        if (supabase && !cloudUrl) {
+          onToast('error', 'Voice note upload failed. Check Supabase storage bucket permissions.');
+          setSending(false);
+          return;
+        }
         const finalUrl = cloudUrl || URL.createObjectURL(blob);
         await pushMessage('Voice message', 'audio', finalUrl);
         setSending(false);

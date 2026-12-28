@@ -237,9 +237,23 @@ export async function syncCustomerToCloud(customer: Customer): Promise<void> {
   await supabase.from('customers').upsert(toDbCustomer(customer));
 }
 
-export async function syncBookingToCloud(booking: Booking): Promise<void> {
-  if (!supabase) return;
-  await supabase.from('bookings').upsert(toDbBooking(booking));
+export async function syncBookingToCloud(
+  booking: Booking
+): Promise<{ ok: boolean; error?: string }> {
+  if (!supabase) return { ok: true };
+  try {
+    const { error } = await supabase.from('bookings').upsert(toDbBooking(booking), {
+      onConflict: 'id',
+    });
+    if (error) {
+      console.error('syncBookingToCloud failed:', error);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch (err: any) {
+    console.error('syncBookingToCloud exception:', err);
+    return { ok: false, error: err?.message || 'Failed to sync booking' };
+  }
 }
 
 export async function syncCategoryToCloud(category: Category): Promise<void> {

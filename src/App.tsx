@@ -624,8 +624,15 @@ export function App() {
         onPreBookChat={(w) => {
           const customerId = data.session?.userId || 'guest';
           const customerName = data.session?.name || 'Customer';
+          const inquiryId = `INQ-${w.id}-${customerId}`;
+          const existing = data.bookings.find((b) => b.id === inquiryId);
+          if (existing) {
+            setSelectedWorkerId(null);
+            setChatBooking(existing);
+            return;
+          }
           const inquiryBooking: Booking = {
-            id: `INQ-${w.id}-${customerId}`,
+            id: inquiryId,
             customerId,
             customerName,
             customerPhone: loggedInCustomer?.phone || '',
@@ -643,9 +650,16 @@ export function App() {
             totalAmount: w.baseRate + Math.round(w.baseRate * 0.1),
             paymentMethod: 'cash',
             paymentStatus: 'pending',
-            status: 'pending',
+            status: 'in_review',
             createdAt: new Date().toISOString(),
           };
+          setData((prev) => ({
+            ...prev,
+            bookings: prev.bookings.some((b) => b.id === inquiryId)
+              ? prev.bookings
+              : [inquiryBooking, ...prev.bookings],
+          }));
+          void syncBookingToCloud(inquiryBooking);
           setSelectedWorkerId(null);
           setChatBooking(inquiryBooking);
         }}
