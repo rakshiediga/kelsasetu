@@ -11,6 +11,7 @@ import { WorkerDashboardView } from './components/WorkerDashboardView';
 import { AdminPanelView } from './components/AdminPanelView';
 import { AuthModal } from './components/AuthModal';
 import { ToastContainer, type ToastMessage } from './components/Toast';
+import { InstallAppBanner } from './components/InstallAppBanner';
 
 export function App() {
   const [data, setData] = useState<AppData>(() => loadData());
@@ -332,6 +333,7 @@ export function App() {
         onToast={addToast}
       />
 
+      <InstallAppBanner />
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
