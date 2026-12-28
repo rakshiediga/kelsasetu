@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Wrench, Search, CalendarCheck } from 'lucide-react';
 import type { AppData, Booking, Category, Customer, Session, UserRole, Worker } from './types';
-import { generateId, generateTxnId, loadData, resetData, saveData } from './data/store';
+import { generateId, generateTxnId, loadData, loadSession, resetData, saveData, saveSession } from './data/store';
 import {
   deleteWorkerFromCloud,
   fetchFromSupabase,
@@ -69,7 +69,7 @@ function getInitialView(session: Session | null): ActiveView {
 
 export function App() {
   const [data, setData] = useState<AppData>(() => loadData());
-  const [activeView, setActiveView] = useState<ActiveView>(() => getInitialView(loadData().session));
+  const [activeView, setActiveView] = useState<ActiveView>(() => getInitialView(loadSession() ?? loadData().session));
   const [selectedWorkerId, setSelectedWorkerId] = useState<string | null>(null);
   const [bookingWorkerId, setBookingWorkerId] = useState<string | null>(null);
 
@@ -384,6 +384,7 @@ export function App() {
   };
 
   const handleLoginSuccess = (session: Session) => {
+    saveSession(session);
     setData((prev) => ({ ...prev, session }));
     if (session.role === 'worker') setActiveView('worker-dashboard');
     else if (session.role === 'admin') setActiveView('admin-panel');
@@ -391,6 +392,7 @@ export function App() {
   };
 
   const handleLogout = () => {
+    saveSession(null);
     setData((prev) => ({ ...prev, session: null }));
     setActiveView('marketplace');
     addToast('info', 'Signed out successfully.');
