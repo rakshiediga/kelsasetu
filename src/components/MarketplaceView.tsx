@@ -176,7 +176,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     const el = document.getElementById('workers-directory');
                     el?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="w-full h-full py-3 px-5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-sm"
+                  className="w-full h-full py-3 px-5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 transition-all shadow-md"
                 >
                   {t.searchWorkers}
                   <ArrowRight className="w-4 h-4" />
@@ -478,7 +478,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                         onClick={() => onBookWorker(worker)}
                         className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-sm ${
                           worker.isActive
-                            ? 'bg-teal-600 hover:bg-teal-700 text-white'
+                            ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20'
                             : 'bg-slate-800 hover:bg-slate-900 text-white'
                         }`}
                       >

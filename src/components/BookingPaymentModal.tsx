@@ -95,9 +95,9 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto animate-slide-up border border-slate-200">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-indigo-100 bg-gradient-to-r from-indigo-600 to-blue-600 text-white">
           <div>
-            <h2 className="text-lg font-extrabold text-slate-900">
+            <h2 className="text-lg font-extrabold">
               {step === 'details'
                 ? 'Book Service'
                 : step === 'payment'
@@ -106,14 +106,14 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                 ? 'Processing Payment...'
                 : 'Booking Confirmed!'}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-indigo-100">
               {worker.name} · {category?.name} · {worker.location}
             </p>
           </div>
           {step !== 'processing' && (
             <button
               onClick={onClose}
-              className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="p-2 rounded-lg text-white/80 hover:bg-white/15 hover:text-white"
             >
               <X className="w-5 h-5" />
             </button>
@@ -235,7 +235,7 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
 
             <button
               type="submit"
-              className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all"
+              className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-indigo-600/20"
             >
               Proceed to Payment
               <ArrowRight className="w-4 h-4" />
@@ -346,7 +346,7 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
               <button
                 type="button"
                 onClick={handlePayNow}
-                className="flex-1 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-md shadow-teal-600/20 transition-all"
+                className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition-all"
               >
                 {paymentMethod === 'cash'
                   ? 'Confirm Booking'

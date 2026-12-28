@@ -278,7 +278,7 @@ export const WorkerProfileModal: React.FC<WorkerProfileModalProps> = ({
           </div>
           <button
             onClick={() => onBook(worker)}
-            className="px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-md shadow-teal-600/20 transition-all"
+            className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/25 transition-all"
           >
             {worker.isActive ? 'Book & Pay Online' : 'Schedule Booking'}
           </button>
