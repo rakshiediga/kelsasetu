@@ -15,6 +15,7 @@ import type { Category, Customer, Session, UserRole, Worker } from '../types';
 import { LOCATIONS, PORTFOLIO_GRADIENTS } from '../data/seed';
 import { generateId } from '../data/store';
 import { compressImageToDataUrl } from '../utils/image';
+import { uploadImageToCloud } from '../data/supabaseSync';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -75,11 +76,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleImageUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
     setter: (url: string) => void,
+    folder: 'profiles' | 'aadhaar' | 'services',
     maxWidth = 640
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
+      const cloudUrl = await uploadImageToCloud(folder, file);
+      if (cloudUrl) {
+        setter(cloudUrl);
+        return;
+      }
       const dataUrl = await compressImageToDataUrl(file, maxWidth, 0.72);
       setter(dataUrl);
     } catch {
@@ -499,7 +506,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             type="file"
                             accept="image/*"
                             className="hidden"
-                            onChange={(e) => handleImageUpload(e, setPhotoUrl, 400)}
+                            onChange={(e) => handleImageUpload(e, setPhotoUrl, 'profiles', 400)}
                           />
                         </label>
 
@@ -523,7 +530,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             type="file"
                             accept="image/*"
                             className="hidden"
-                            onChange={(e) => handleImageUpload(e, setAadhaarImageUrl, 640)}
+                            onChange={(e) => handleImageUpload(e, setAadhaarImageUrl, 'aadhaar', 640)}
                           />
                         </label>
                       </div>
@@ -598,7 +605,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             type="file"
                             accept="image/*"
                             className="hidden"
-                            onChange={(e) => handleImageUpload(e, setServicePhotoUrl, 640)}
+                            onChange={(e) => handleImageUpload(e, setServicePhotoUrl, 'services', 640)}
                           />
                         </label>
                         <input

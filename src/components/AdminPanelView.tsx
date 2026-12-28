@@ -14,9 +14,11 @@ import {
   Activity,
   Eye,
   X,
+  Database,
 } from 'lucide-react';
 import type { Booking, Category, Customer, Worker } from '../types';
 import { formatCurrency } from '../data/store';
+import { isSupabaseConfigured } from '../data/supabaseSync';
 import { CategoryIcon } from './CategoryIcon';
 
 interface AdminPanelViewProps {
@@ -111,12 +113,24 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           </div>
         </div>
 
-        <button
-          onClick={onResetDemo}
-          className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 self-start"
-        >
-          <RotateCcw className="w-3.5 h-3.5" /> Reset Demo Data
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <span
+            className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 ${
+              isSupabaseConfigured
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                : 'bg-amber-50 border-amber-200 text-amber-800'
+            }`}
+          >
+            <Database className="w-3.5 h-3.5" />
+            {isSupabaseConfigured ? 'Cloud DB Connected' : 'Local Demo Mode'}
+          </span>
+          <button
+            onClick={onResetDemo}
+            className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5"
+          >
+            <RotateCcw className="w-3.5 h-3.5" /> Reset Demo Data
+          </button>
+        </div>
       </div>
 
       {/* KPIs */}

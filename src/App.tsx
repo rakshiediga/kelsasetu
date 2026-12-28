@@ -2,6 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Wrench } from 'lucide-react';
 import type { AppData, Booking, Category, Customer, Session, UserRole, Worker } from './types';
 import { generateId, loadData, resetData, saveData } from './data/store';
+import {
+  fetchFromSupabase,
+  isSupabaseConfigured,
+  syncBookingToCloud,
+  syncCategoryToCloud,
+  syncCustomerToCloud,
+  syncWorkerToCloud,
+} from './data/supabaseSync';
 import { Navbar, type ActiveView } from './components/Navbar';
 import { MarketplaceView } from './components/MarketplaceView';
 import { WorkerProfileModal } from './components/WorkerProfileModal';
@@ -28,6 +36,22 @@ export function App() {
   useEffect(() => {
     saveData(data);
   }, [data]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let active = true;
+    fetchFromSupabase(loadData()).then((remote) => {
+      if (active && remote) {
+        setData((prev) => ({
+          ...prev,
+          ...remote,
+        }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const addToast = useCallback((type: ToastMessage['type'], text: string) => {
     setToasts((prev) => [...prev, { id: generateId('t'), type, text }]);
@@ -58,10 +82,12 @@ export function App() {
 
   const handleRegisterCustomer = (customer: Customer) => {
     setData((prev) => ({ ...prev, customers: [customer, ...prev.customers] }));
+    void syncCustomerToCloud(customer);
   };
 
   const handleRegisterWorker = (worker: Worker) => {
     setData((prev) => ({ ...prev, workers: [worker, ...prev.workers] }));
+    void syncWorkerToCloud(worker);
   };
 
   const handleConfirmBooking = (booking: Booking) => {
@@ -69,18 +95,21 @@ export function App() {
       ...prev,
       bookings: [booking, ...prev.bookings],
     }));
+    void syncBookingToCloud(booking);
     addToast('success', `Booking ${booking.id} confirmed!`);
   };
 
   const handleCancelBooking = (bookingId: string) => {
-    setData((prev) => ({
-      ...prev,
-      bookings: prev.bookings.map((b) =>
+    setData((prev) => {
+      const nextBookings = prev.bookings.map((b) =>
         b.id === bookingId
-          ? { ...b, status: 'cancelled', paymentStatus: b.paymentStatus === 'paid' ? 'refunded' : 'pending' }
+          ? { ...b, status: 'cancelled' as const, paymentStatus: b.paymentStatus === 'paid' ? ('refunded' as const) : ('pending' as const) }
           : b
-      ),
-    }));
+      );
+      const changed = nextBookings.find((b) => b.id === bookingId);
+      if (changed) void syncBookingToCloud(changed);
+      return { ...prev, bookings: nextBookings };
+    });
     addToast('info', 'Booking cancelled.');
   };
 
@@ -88,16 +117,15 @@ export function App() {
     const booking = data.bookings.find((b) => b.id === bookingId);
     if (!booking) return;
 
-    setData((prev) => ({
-      ...prev,
-      bookings: prev.bookings.map((b) =>
+    setData((prev) => {
+      const nextBookings = prev.bookings.map((b) =>
         b.id === bookingId ? { ...b, rated: true, rating, reviewComment: comment } : b
-      ),
-      workers: prev.workers.map((w) => {
+      );
+      const nextWorkers = prev.workers.map((w) => {
         if (w.id !== booking.workerId) return w;
         const newCount = w.reviewCount + 1;
         const newRating = (w.rating * w.reviewCount + rating) / newCount;
-        return {
+        const updatedWorker = {
           ...w,
           rating: Number(newRating.toFixed(2)),
           reviewCount: newCount,
@@ -112,8 +140,13 @@ export function App() {
             ...w.reviews,
           ],
         };
-      }),
-    }));
+        void syncWorkerToCloud(updatedWorker);
+        return updatedWorker;
+      });
+      const changedBooking = nextBookings.find((b) => b.id === bookingId);
+      if (changedBooking) void syncBookingToCloud(changedBooking);
+      return { ...prev, bookings: nextBookings, workers: nextWorkers };
+    });
     addToast('success', 'Thank you for rating the worker!');
   };
 
@@ -121,10 +154,12 @@ export function App() {
     const target = data.workers.find((w) => w.id === workerId);
     if (!target) return;
     const nextState = !target.isActive;
+    const updated = { ...target, isActive: nextState };
     setData((prev) => ({
       ...prev,
-      workers: prev.workers.map((w) => (w.id === workerId ? { ...w, isActive: nextState } : w)),
+      workers: prev.workers.map((w) => (w.id === workerId ? updated : w)),
     }));
+    void syncWorkerToCloud(updated);
     addToast(
       nextState ? 'success' : 'info',
       nextState ? 'You are now ACTIVE and visible to customers!' : 'You are now OFFLINE.'
@@ -136,64 +171,80 @@ export function App() {
       ...prev,
       workers: prev.workers.map((w) => (w.id === updated.id ? updated : w)),
     }));
+    void syncWorkerToCloud(updated);
   };
 
   const handleUpdateBookingStatus = (bookingId: string, status: Booking['status']) => {
     const target = data.bookings.find((b) => b.id === bookingId);
-    setData((prev) => ({
-      ...prev,
-      bookings: prev.bookings.map((b) =>
+    setData((prev) => {
+      const nextBookings = prev.bookings.map((b) =>
         b.id === bookingId
           ? {
               ...b,
               status,
-              paymentStatus: status === 'completed' ? 'paid' : b.paymentStatus,
+              paymentStatus: status === 'completed' ? ('paid' as const) : b.paymentStatus,
             }
           : b
-      ),
-      workers:
+      );
+      const changedBooking = nextBookings.find((b) => b.id === bookingId);
+      if (changedBooking) void syncBookingToCloud(changedBooking);
+
+      const nextWorkers =
         status === 'completed' && target
-          ? prev.workers.map((w) =>
-              w.id === target.workerId ? { ...w, completedJobs: w.completedJobs + 1 } : w
-            )
-          : prev.workers,
-    }));
+          ? prev.workers.map((w) => {
+              if (w.id !== target.workerId) return w;
+              const updatedW = { ...w, completedJobs: w.completedJobs + 1 };
+              void syncWorkerToCloud(updatedW);
+              return updatedW;
+            })
+          : prev.workers;
+
+      return { ...prev, bookings: nextBookings, workers: nextWorkers };
+    });
     addToast('success', `Booking ${bookingId} marked as ${status.replace('_', ' ')}.`);
   };
 
   const handleVerifyWorker = (workerId: string) => {
-    setData((prev) => ({
-      ...prev,
-      workers: prev.workers.map((w) =>
-        w.id === workerId ? { ...w, isVerified: !w.isVerified } : w
-      ),
-    }));
+    setData((prev) => {
+      const nextWorkers = prev.workers.map((w) => {
+        if (w.id !== workerId) return w;
+        const updatedW = { ...w, isVerified: !w.isVerified };
+        void syncWorkerToCloud(updatedW);
+        return updatedW;
+      });
+      return { ...prev, workers: nextWorkers };
+    });
     addToast('success', 'Worker verification status updated.');
   };
 
   const handleSuspendWorker = (workerId: string) => {
-    setData((prev) => ({
-      ...prev,
-      workers: prev.workers.map((w) =>
-        w.id === workerId
-          ? { ...w, isSuspended: !w.isSuspended, isActive: w.isSuspended ? w.isActive : false }
-          : w
-      ),
-    }));
+    setData((prev) => {
+      const nextWorkers = prev.workers.map((w) => {
+        if (w.id !== workerId) return w;
+        const updatedW = { ...w, isSuspended: !w.isSuspended, isActive: w.isSuspended ? w.isActive : false };
+        void syncWorkerToCloud(updatedW);
+        return updatedW;
+      });
+      return { ...prev, workers: nextWorkers };
+    });
     addToast('info', 'Worker account status updated.');
   };
 
   const handleAddCategory = (category: Category) => {
     setData((prev) => ({ ...prev, categories: [...prev.categories, category] }));
+    void syncCategoryToCloud(category);
   };
 
   const handleToggleCategory = (categoryId: string) => {
-    setData((prev) => ({
-      ...prev,
-      categories: prev.categories.map((c) =>
-        c.id === categoryId ? { ...c, active: !c.active } : c
-      ),
-    }));
+    setData((prev) => {
+      const nextCats = prev.categories.map((c) => {
+        if (c.id !== categoryId) return c;
+        const updatedC = { ...c, active: !c.active };
+        void syncCategoryToCloud(updatedC);
+        return updatedC;
+      });
+      return { ...prev, categories: nextCats };
+    });
   };
 
   const handleResetDemo = () => {

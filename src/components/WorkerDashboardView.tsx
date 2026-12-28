@@ -23,6 +23,7 @@ import type { Booking, Category, PortfolioItem, Worker } from '../types';
 import { LOCATIONS, PORTFOLIO_GRADIENTS } from '../data/seed';
 import { formatCurrency, generateId } from '../data/store';
 import { compressImageToDataUrl } from '../utils/image';
+import { uploadImageToCloud } from '../data/supabaseSync';
 
 interface WorkerDashboardViewProps {
   worker: Worker;
@@ -71,11 +72,18 @@ export const WorkerDashboardView: React.FC<WorkerDashboardViewProps> = ({
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
     setter: (url: string) => void,
+    folder: 'profiles' | 'aadhaar' | 'services',
     maxWidth = 640
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
+      const cloudUrl = await uploadImageToCloud(folder, file);
+      if (cloudUrl) {
+        setter(cloudUrl);
+        onToast('success', 'Photo uploaded to cloud storage!');
+        return;
+      }
       const url = await compressImageToDataUrl(file, maxWidth, 0.72);
       setter(url);
       onToast('success', 'Photo uploaded!');
@@ -438,7 +446,7 @@ export const WorkerDashboardView: React.FC<WorkerDashboardViewProps> = ({
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={(e) => handleFileUpload(e, setWorkPhotoUrl, 640)}
+                    onChange={(e) => handleFileUpload(e, setWorkPhotoUrl, 'services', 640)}
                   />
                 </label>
                 {workPhotoUrl && (
@@ -645,7 +653,7 @@ export const WorkerDashboardView: React.FC<WorkerDashboardViewProps> = ({
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={(e) => handleFileUpload(e, setEditPhotoUrl, 400)}
+                onChange={(e) => handleFileUpload(e, setEditPhotoUrl, 'profiles', 400)}
               />
             </label>
 
@@ -665,7 +673,7 @@ export const WorkerDashboardView: React.FC<WorkerDashboardViewProps> = ({
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={(e) => handleFileUpload(e, setEditAadhaarImg, 640)}
+                onChange={(e) => handleFileUpload(e, setEditAadhaarImg, 'aadhaar', 640)}
               />
             </label>
           </div>
