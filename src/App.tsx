@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Wrench, Search, CalendarCheck } from 'lucide-react';
 import type { AppData, Booking, Category, Customer, Session, UserRole, Worker } from './types';
 import { generateId, generateTxnId, loadData, resetData, saveData } from './data/store';
@@ -83,6 +83,9 @@ export function App() {
   const [resetConfirmPin, setResetConfirmPin] = useState('');
   const [resetPinError, setResetPinError] = useState('');
   const [chatBooking, setChatBooking] = useState<Booking | null>(null);
+  const chatBookingRef = useRef<Booking | null>(null);
+  const seenMsgIdsRef = useRef<Set<string>>(new Set());
+  chatBookingRef.current = chatBooking;
 
   useEffect(() => {
     saveData(data);
@@ -254,6 +257,59 @@ export function App() {
                 ? prev.workers.map((w) => (w.id === mappedWorker.id ? mappedWorker : w))
                 : [mappedWorker, ...prev.workers],
             };
+          });
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages' },
+        (payload: any) => {
+          const r = payload.new;
+          if (!r || !r.id || !r.booking_id) return;
+          if (seenMsgIdsRef.current.has(r.id)) return;
+
+          setData((prev) => {
+            const session = prev.session;
+            if (!session || session.role === 'admin') return prev;
+            // Don't notify sender about their own message
+            if (r.sender_role === session.role) return prev;
+
+            const bookingId = String(r.booking_id);
+            const matchedBooking = prev.bookings.find((b) => b.id === bookingId);
+            const isRecipient =
+              (session.role === 'worker' &&
+                (matchedBooking?.workerId === session.userId ||
+                  bookingId.startsWith(`INQ-${session.userId}-`))) ||
+              (session.role === 'customer' &&
+                (matchedBooking?.customerId === session.userId ||
+                  (bookingId.startsWith('INQ-') && bookingId.endsWith(`-${session.userId}`))));
+
+            if (!isRecipient) return prev;
+
+            // Skip popup if user is already viewing this exact chat in a visible tab
+            const isViewingThisChat =
+              chatBookingRef.current?.id === bookingId && document.visibilityState === 'visible';
+            if (isViewingThisChat) return prev;
+
+            seenMsgIdsRef.current.add(r.id);
+
+            const senderName = String(r.sender_name || (r.sender_role === 'worker' ? 'Worker' : 'Customer'));
+            const mediaType = String(r.media_type || 'text');
+            let body = '';
+            if (mediaType === 'image') body = 'Sent a photo';
+            else if (mediaType === 'video') body = 'Sent a video';
+            else if (mediaType === 'audio') body = 'Sent a voice message';
+            else if (mediaType === 'call_request') body = 'Requested a phone call';
+            else if (mediaType === 'call_accepted') body = 'Accepted your call request';
+            else if (mediaType === 'call_declined') body = 'Prefers chat only for now';
+            else {
+              const rawText = String(r.text || 'New message').trim();
+              body = rawText.length > 80 ? `${rawText.slice(0, 77)}...` : rawText;
+            }
+
+            showBrowserNotification(`💬 ${senderName}`, body);
+            addToast('info', `New message from ${senderName}: ${body}`);
+            return prev;
           });
         }
       )
