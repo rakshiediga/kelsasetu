@@ -300,6 +300,30 @@ export function App() {
     void syncWorkerToCloud(updated);
   };
 
+  const handleResetPin = (role: UserRole, userId: string, newPin: string) => {
+    if (role === 'worker') {
+      setData((prev) => {
+        const nextWorkers = prev.workers.map((w) => {
+          if (w.id !== userId) return w;
+          const updatedW = { ...w, password: newPin };
+          void syncWorkerToCloud(updatedW);
+          return updatedW;
+        });
+        return { ...prev, workers: nextWorkers };
+      });
+    } else if (role === 'customer') {
+      setData((prev) => {
+        const nextCustomers = prev.customers.map((c) => {
+          if (c.id !== userId) return c;
+          const updatedC = { ...c, password: newPin };
+          void syncCustomerToCloud(updatedC);
+          return updatedC;
+        });
+        return { ...prev, customers: nextCustomers };
+      });
+    }
+  };
+
   const handleUpdateBookingStatus = (bookingId: string, status: Booking['status']) => {
     const target = data.bookings.find((b) => b.id === bookingId);
     setData((prev) => {
@@ -546,6 +570,7 @@ export function App() {
         onLoginSuccess={handleLoginSuccess}
         onRegisterCustomer={handleRegisterCustomer}
         onRegisterWorker={handleRegisterWorker}
+        onResetPin={handleResetPin}
         onToast={addToast}
       />
 

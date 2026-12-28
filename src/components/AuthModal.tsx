@@ -16,6 +16,7 @@ import { LOCATIONS, PORTFOLIO_GRADIENTS } from '../data/seed';
 import { generateId } from '../data/store';
 import { compressImageToDataUrl } from '../utils/image';
 import { uploadImageToCloud } from '../data/supabaseSync';
+import { supabase } from '../lib/supabase';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ interface AuthModalProps {
   onLoginSuccess: (session: Session) => void;
   onRegisterCustomer: (customer: Customer) => void;
   onRegisterWorker: (worker: Worker) => void;
+  onResetPin: (role: UserRole, userId: string, newPin: string) => void;
   onToast: (type: 'success' | 'error' | 'info', text: string) => void;
 }
 
@@ -42,14 +44,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onLoginSuccess,
   onRegisterCustomer,
   onRegisterWorker,
+  onResetPin,
   onToast,
 }) => {
   const [role, setRole] = useState<UserRole>(defaultRole);
-  const [mode, setMode] = useState<'login' | 'signup'>(defaultMode);
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>(defaultMode);
 
   // Form states
   const [phoneOrEmail, setPhoneOrEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  // Forgot PIN states
+  const [resetIdentifier, setResetIdentifier] = useState('');
+  const [resetUserId, setResetUserId] = useState<string | null>(null);
+  const [resetEmailSentTo, setResetEmailSentTo] = useState<string | null>(null);
+  const [resetStep, setResetStep] = useState<'find' | 'verify'>('find');
+  const [resetOtp, setResetOtp] = useState('');
+  const [demoResetCode, setDemoResetCode] = useState<string | null>(null);
+  const [newPin, setNewPin] = useState('');
+  const [confirmNewPin, setConfirmNewPin] = useState('');
+  const [resetSending, setResetSending] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -169,20 +183,31 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       return;
     }
 
+    const cleanedPin = password.replace(/\D/g, '');
+    const cleanedConfirm = confirmPin.replace(/\D/g, '');
+    if (cleanedPin.length !== 4) {
+      setError('Please set a 4-digit PIN (numbers only, e.g. 4829).');
+      return;
+    }
+    if (cleanedPin !== cleanedConfirm) {
+      setError('Both 4-digit PINs must match! Please re-enter carefully.');
+      return;
+    }
+
     if (role === 'customer') {
       const newCustomer: Customer = {
         id: generateId('c'),
         name: name.trim(),
         phone: phone.trim(),
         email: email.trim() || `${phone.trim()}@kelsasetu.in`,
-        password: password.trim() || '1234',
+        password: cleanedPin,
         location,
         city: location === 'Mysuru' || location === 'Hubballi' || location === 'Mangaluru' ? location : 'Bengaluru',
         joinedDate: new Date().toISOString().slice(0, 10),
       };
       onRegisterCustomer(newCustomer);
       onLoginSuccess({ role: 'customer', userId: newCustomer.id, name: newCustomer.name });
-      onToast('success', `Account created! Welcome, ${newCustomer.name}.`);
+      onToast('success', `Account created! Login anytime with your Mobile + 4-digit PIN.`);
       onClose();
     } else {
       if (categoryId === 'other' && !customServiceName.trim()) {
@@ -225,7 +250,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         name: name.trim(),
         phone: phone.trim(),
         email: email.trim() || `${phone.trim()}@worker.kelsasetu.in`,
-        password: password.trim() || '1234',
+        password: cleanedPin,
         categoryId,
         customServiceName:
           categoryId === 'other' && customServiceName.trim()
@@ -280,6 +305,89 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       onToast('success', 'Logged into Admin Panel!');
       onClose();
     }
+  };
+
+  const handleSendResetEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    resetError();
+    const q = resetIdentifier.trim().toLowerCase();
+    const list = role === 'worker' ? workers : customers;
+    const found = list.find((u) => u.phone === q || u.email.toLowerCase() === q);
+    if (!found) {
+      setError(`No ${role} account found with that mobile number or email.`);
+      return;
+    }
+    setResetUserId(found.id);
+    setResetEmailSentTo(found.email);
+    setResetSending(true);
+
+    // Send real free Email OTP via Supabase Auth when email is real
+    if (supabase && found.email.includes('@') && !found.email.endsWith('.kelsasetu.in')) {
+      try {
+        const { error: otpErr } = await supabase.auth.signInWithOtp({
+          email: found.email,
+          options: { shouldCreateUser: true },
+        });
+        if (!otpErr) {
+          setDemoResetCode(null);
+          setResetSending(false);
+          setResetStep('verify');
+          onToast('success', `Reset OTP sent to ${found.email}! Check your inbox/spam.`);
+          return;
+        }
+      } catch {
+        // fall through to demo code fallback below
+      }
+    }
+
+    const fallbackCode = String(Math.floor(100000 + Math.random() * 899999));
+    setDemoResetCode(fallbackCode);
+    setResetSending(false);
+    setResetStep('verify');
+    onToast('info', `Demo mode: Reset code generated for ${found.email}`);
+  };
+
+  const handleConfirmResetPin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    resetError();
+    if (!resetUserId || !resetEmailSentTo) return;
+    const cleanNew = newPin.replace(/\D/g, '');
+    const cleanConfirm = confirmNewPin.replace(/\D/g, '');
+    if (cleanNew.length !== 4) {
+      setError('New PIN must be exactly 4 digits.');
+      return;
+    }
+    if (cleanNew !== cleanConfirm) {
+      setError('Both new PINs must match.');
+      return;
+    }
+
+    if (demoResetCode) {
+      if (resetOtp.trim() !== demoResetCode) {
+        setError('Incorrect reset code. Please check and try again.');
+        return;
+      }
+    } else if (supabase) {
+      const { error: verifyErr } = await supabase.auth.verifyOtp({
+        email: resetEmailSentTo,
+        token: resetOtp.trim(),
+        type: 'email',
+      });
+      if (verifyErr) {
+        setError('Invalid or expired OTP from email.');
+        return;
+      }
+    }
+
+    onResetPin(role, resetUserId, cleanNew);
+    onToast('success', 'Your 4-digit PIN has been reset! Please login with your new PIN.');
+    setMode('login');
+    setResetStep('find');
+    setResetOtp('');
+    setNewPin('');
+    setConfirmNewPin('');
+    setDemoResetCode(null);
+    setPassword('');
   };
 
   return (
@@ -379,6 +487,89 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           )}
 
           {/* Form */}
+          {mode === 'forgot' && role !== 'admin' ? (
+            resetStep === 'find' ? (
+              <form onSubmit={handleSendResetEmail} className="space-y-3.5">
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                  Forgot your 4-digit PIN? Enter your registered mobile number or email — we'll send a reset code to your email for free.
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Registered Mobile Number or Email *
+                  </label>
+                  <input
+                    required
+                    value={resetIdentifier}
+                    onChange={(e) => setResetIdentifier(e.target.value)}
+                    placeholder="e.g. 9845011223 or name@gmail.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={resetSending}
+                  className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm"
+                >
+                  {resetSending ? 'Sending Reset Code...' : 'Send Reset OTP to Email'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleConfirmResetPin} className="space-y-3.5">
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                  Reset code sent to <strong>{resetEmailSentTo}</strong>!
+                  {demoResetCode && (
+                    <div className="mt-1 font-extrabold text-teal-800">
+                      Demo Code (email not configured): <span className="tracking-widest">{demoResetCode}</span>
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">6-Digit Email OTP *</label>
+                  <input
+                    required
+                    value={resetOtp}
+                    onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Enter 6-digit code"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm tracking-widest font-bold"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">New 4-Digit PIN *</label>
+                    <input
+                      required
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={4}
+                      value={newPin}
+                      onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="••••"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm tracking-[0.4em] font-bold text-center"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Confirm PIN *</label>
+                    <input
+                      required
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={4}
+                      value={confirmNewPin}
+                      onChange={(e) => setConfirmNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="••••"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm tracking-[0.4em] font-bold text-center"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm"
+                >
+                  Save New 4-Digit PIN
+                </button>
+              </form>
+            )
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {mode === 'signup' && role !== 'admin' ? (
               <>
@@ -646,16 +837,55 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </>
                 )}
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Create a password (default: 1234)"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
-                  />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Create 4-Digit PIN *
+                    </label>
+                    <input
+                      required
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={4}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="••••"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm tracking-[0.4em] font-bold text-center focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Confirm 4-Digit PIN *
+                    </label>
+                    <input
+                      required
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={4}
+                      value={confirmPin}
+                      onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="••••"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm tracking-[0.4em] font-bold text-center focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
+                    />
+                  </div>
                 </div>
+                {role === 'customer' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Email (For Forgot PIN Reset)
+                    </label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="yourname@gmail.com"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
+                    />
+                  </div>
+                )}
+                <p className="text-[11px] text-slate-500">
+                  Save this PIN — if you reinstall the app, login anytime with your <strong>Mobile + 4-Digit PIN</strong>!
+                </p>
               </>
             ) : (
               <>
@@ -678,14 +908,41 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      {role === 'admin' ? 'Admin Password' : '4-Digit PIN'}
+                    </label>
+                    {role !== 'admin' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode('forgot');
+                          setResetStep('find');
+                          resetError();
+                        }}
+                        className="text-[11px] font-bold text-teal-700 hover:underline"
+                      >
+                        Forgot PIN?
+                      </button>
+                    )}
+                  </div>
                   <input
                     required
                     type="password"
+                    inputMode={role === 'admin' ? 'text' : 'numeric'}
+                    maxLength={role === 'admin' ? 64 : 4}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={role === 'admin' ? 'admin123' : '1234'}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
+                    onChange={(e) =>
+                      setPassword(
+                        role === 'admin'
+                          ? e.target.value
+                          : e.target.value.replace(/\D/g, '').slice(0, 4)
+                      )
+                    }
+                    placeholder={role === 'admin' ? 'Enter admin password' : '•••• (4 digits)'}
+                    className={`w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 ${
+                      role === 'admin' ? '' : 'tracking-[0.35em] font-bold'
+                    }`}
                   />
                 </div>
               </>
@@ -699,6 +956,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
+          )}
 
           {role !== 'admin' && (
             <div className="text-center text-xs text-slate-500">
@@ -723,6 +981,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     type="button"
                     onClick={() => {
                       setMode('login');
+                      setResetStep('find');
                       resetError();
                     }}
                     className="font-bold text-teal-700 hover:underline"
