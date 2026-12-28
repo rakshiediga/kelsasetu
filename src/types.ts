@@ -74,7 +74,7 @@ export interface Customer {
   joinedDate: string;
 }
 
-export type BookingStatus = 'pending' | 'accepted' | 'in_progress' | 'completed' | 'cancelled';
+export type BookingStatus = 'pending' | 'in_review' | 'accepted' | 'in_progress' | 'completed' | 'cancelled';
 export type PaymentMethod = 'upi' | 'card' | 'netbanking' | 'cash';
 export type PaymentStatus = 'paid' | 'pending' | 'refunded';
 

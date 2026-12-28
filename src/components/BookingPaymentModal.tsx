@@ -24,6 +24,7 @@ interface BookingPaymentModalProps {
   customerPhone?: string;
   onClose: () => void;
   onConfirmBooking: (booking: Booking) => void;
+  onOpenChat: (booking: Booking) => void;
 }
 
 export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
@@ -33,6 +34,7 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
   customerPhone,
   onClose,
   onConfirmBooking,
+  onOpenChat,
 }) => {
   const [step, setStep] = useState<'details' | 'payment' | 'processing' | 'done'>('details');
   const [serviceTitle, setServiceTitle] = useState('');
@@ -52,7 +54,7 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
   if (!worker) return null;
 
   const baseAmount = worker.baseRate;
-  const platformFee = Math.round(baseAmount * 0.1);
+  const platformFee = 0; // Free launch offer — ₹0 platform fee
   const totalAmount = baseAmount + platformFee;
 
   const handleDetailsSubmit = (e: React.FormEvent) => {
@@ -253,12 +255,12 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
                 <span className="font-semibold">{formatCurrency(baseAmount)}</span>
               </div>
               <div className="flex justify-between text-slate-600">
-                <span>Platform & Protection Fee (10%)</span>
-                <span className="font-semibold">{formatCurrency(platformFee)}</span>
+                <span>Platform & Protection Fee</span>
+                <span className="font-bold text-emerald-700">₹0 (Free Launch)</span>
               </div>
               <div className="pt-2 border-t border-slate-200 flex justify-between font-extrabold text-slate-900">
-                <span>Total Payable</span>
-                <span className="text-teal-700">{formatCurrency(totalAmount)}</span>
+                <span>Due Now</span>
+                <span className="text-emerald-700">₹0</span>
               </div>
             </div>
 
@@ -453,24 +455,20 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
             </div>
 
             <div className="flex flex-col gap-2.5">
-              <div className="grid grid-cols-2 gap-2.5">
-                <a
-                  href={`tel:+91${worker.phone.replace(/\D/g, '')}`}
-                  className="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Phone className="w-4 h-4" /> Call Worker
-                </a>
-                <a
-                  href={`https://wa.me/91${worker.phone.replace(/\D/g, '')}?text=${encodeURIComponent(
-                    `Namaskara ${worker.name}, I sent a job request on KelsaSetu!\nBooking ID: ${confirmedBooking.id}\nService: ${confirmedBooking.serviceTitle}\nDate: ${confirmedBooking.scheduledDate} at ${confirmedBooking.scheduledTime}\nAddress: ${confirmedBooking.address}\nPlease check if you can solve this and accept the job!`
-                  )}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <MessageCircle className="w-4 h-4" /> WhatsApp
-                </a>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const b = confirmedBooking;
+                  onClose();
+                  onOpenChat(b);
+                }}
+                className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
+              >
+                <MessageCircle className="w-4 h-4" /> Open Private In-App Chat
+              </button>
+              <p className="text-[11px] text-slate-500">
+                For your privacy, chat directly inside KelsaSetu (no WhatsApp sharing needed).
+              </p>
               <button
                 onClick={onClose}
                 className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm"

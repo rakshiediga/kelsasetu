@@ -645,6 +645,7 @@ export function App() {
         customerPhone={loggedInCustomer?.phone}
         onClose={() => setBookingWorkerId(null)}
         onConfirmBooking={handleConfirmBooking}
+        onOpenChat={(b) => setChatBooking(b)}
       />
 
       <AuthModal

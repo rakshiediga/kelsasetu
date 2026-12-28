@@ -388,29 +388,44 @@ export const WorkerDashboardView: React.FC<WorkerDashboardViewProps> = ({
                   </div>
                 </div>
 
-                {/* Action buttons */}
+                {/* Action buttons — Review first (locks visibility), then Call/Chat, then Accept/Decline */}
                 <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                  <div className="mr-auto flex flex-wrap items-center gap-2">
-                    <a
-                      href={`tel:+91${b.customerPhone.replace(/\D/g, '')}`}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 flex items-center gap-1.5"
-                    >
-                      <Phone className="w-3.5 h-3.5" /> Call Customer
-                    </a>
-                    <button
-                      onClick={() => onOpenChat(b)}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center gap-1.5"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" /> Chat / Photo
-                    </button>
-                    {b.status === 'pending' && (
-                      <span className="text-[11px] text-slate-500 font-medium">
-                        Call or check photo first, then Accept
-                      </span>
-                    )}
-                  </div>
                   {b.status === 'pending' && (
                     <>
+                      <span className="mr-auto text-[11px] text-slate-500 font-medium">
+                        Tap Review to lock this job exclusively for you
+                      </span>
+                      <button
+                        onClick={() => onUpdateBookingStatus(b.id, 'cancelled')}
+                        className="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 flex items-center gap-1.5"
+                      >
+                        <XCircle className="w-3.5 h-3.5" /> Skip
+                      </button>
+                      <button
+                        onClick={() => onUpdateBookingStatus(b.id, 'in_review')}
+                        className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 flex items-center gap-1.5 shadow-sm"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" /> Review Request
+                      </button>
+                    </>
+                  )}
+
+                  {b.status === 'in_review' && (
+                    <>
+                      <div className="mr-auto flex flex-wrap items-center gap-2">
+                        <a
+                          href={`tel:+91${b.customerPhone.replace(/\D/g, '')}`}
+                          className="px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 flex items-center gap-1.5"
+                        >
+                          <Phone className="w-3.5 h-3.5" /> Call Customer
+                        </a>
+                        <button
+                          onClick={() => onOpenChat(b)}
+                          className="px-3.5 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center gap-1.5"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" /> Private Chat / Photo
+                        </button>
+                      </div>
                       <button
                         onClick={() => onUpdateBookingStatus(b.id, 'cancelled')}
                         className="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 flex items-center gap-1.5"
@@ -419,11 +434,20 @@ export const WorkerDashboardView: React.FC<WorkerDashboardViewProps> = ({
                       </button>
                       <button
                         onClick={() => onUpdateBookingStatus(b.id, 'accepted')}
-                        className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 flex items-center gap-1.5"
+                        className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 flex items-center gap-1.5 shadow-sm"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" /> Accept Job
                       </button>
                     </>
+                  )}
+
+                  {(b.status === 'accepted' || b.status === 'in_progress' || b.status === 'completed') && (
+                    <button
+                      onClick={() => onOpenChat(b)}
+                      className="mr-auto px-3.5 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center gap-1.5"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" /> Private Chat
+                    </button>
                   )}
                   {b.status === 'accepted' && (
                     <button
