@@ -25,9 +25,50 @@ import { InstallAppBanner } from './components/InstallAppBanner';
 import { BookingChatModal } from './components/BookingChatModal';
 import type { Language } from './i18n';
 
+const VIEW_STORAGE_KEY = 'kelsasetu_active_view';
+
+const VIEW_TO_HASH: Record<ActiveView, string> = {
+  marketplace: '',
+  'customer-bookings': '#bookings',
+  'worker-dashboard': '#worker',
+  'admin-panel': '#admin',
+};
+
+const HASH_TO_VIEW: Record<string, ActiveView> = {
+  '#home': 'marketplace',
+  '#marketplace': 'marketplace',
+  '#bookings': 'customer-bookings',
+  '#worker': 'worker-dashboard',
+  '#admin': 'admin-panel',
+};
+
+function sanitizeViewForSession(view: ActiveView, session: Session | null): ActiveView {
+  if (view === 'admin-panel' && session?.role !== 'admin') return 'marketplace';
+  if (view === 'worker-dashboard' && session?.role !== 'worker') return 'marketplace';
+  if (view === 'customer-bookings' && session?.role !== 'customer') return 'marketplace';
+  return view;
+}
+
+function getInitialView(session: Session | null): ActiveView {
+  const hash = window.location.hash.toLowerCase();
+  // Don't interpret Supabase auth callback hashes as app routes
+  if (!hash.includes('access_token=') && HASH_TO_VIEW[hash]) {
+    return sanitizeViewForSession(HASH_TO_VIEW[hash], session);
+  }
+  try {
+    const saved = localStorage.getItem(VIEW_STORAGE_KEY) as ActiveView | null;
+    if (saved && saved in VIEW_TO_HASH) {
+      return sanitizeViewForSession(saved, session);
+    }
+  } catch {
+    // ignore storage read errors
+  }
+  return 'marketplace';
+}
+
 export function App() {
   const [data, setData] = useState<AppData>(() => loadData());
-  const [activeView, setActiveView] = useState<ActiveView>('marketplace');
+  const [activeView, setActiveView] = useState<ActiveView>(() => getInitialView(loadData().session));
   const [selectedWorkerId, setSelectedWorkerId] = useState<string | null>(null);
   const [bookingWorkerId, setBookingWorkerId] = useState<string | null>(null);
 
@@ -46,6 +87,36 @@ export function App() {
   useEffect(() => {
     saveData(data);
   }, [data]);
+
+  // Persist current page across browser refreshes and sync with URL hash
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_STORAGE_KEY, activeView);
+    } catch {
+      // ignore storage quota errors
+    }
+    const currentHash = window.location.hash;
+    if (currentHash.includes('access_token=')) return;
+    const nextHash = VIEW_TO_HASH[activeView];
+    if (currentHash !== nextHash) {
+      const nextUrl = `${window.location.pathname}${window.location.search}${nextHash}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }, [activeView]);
+
+  // Handle browser Back/Forward navigation across hash routes
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.toLowerCase();
+      if (hash.includes('access_token=')) return;
+      const mapped = hash === '' ? 'marketplace' : HASH_TO_VIEW[hash];
+      if (mapped) {
+        setActiveView(sanitizeViewForSession(mapped, data.session));
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, [data.session]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
