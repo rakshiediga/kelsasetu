@@ -3,6 +3,7 @@ import { Wrench, Search, CalendarCheck } from 'lucide-react';
 import type { AppData, Booking, Category, Customer, Session, UserRole, Worker } from './types';
 import { generateId, generateTxnId, loadData, resetData, saveData } from './data/store';
 import {
+  deleteWorkerFromCloud,
   fetchFromSupabase,
   isSupabaseConfigured,
   syncBookingToCloud,
@@ -214,6 +215,16 @@ export function App() {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'workers' },
         (payload: any) => {
+          if (payload.eventType === 'DELETE') {
+            const oldId = payload.old?.id;
+            if (!oldId) return;
+            setData((prev) => ({
+              ...prev,
+              workers: prev.workers.filter((w) => w.id !== oldId),
+              bookings: prev.bookings.filter((b) => b.workerId !== oldId),
+            }));
+            return;
+          }
           const r = payload.new;
           if (!r || !r.id) return;
           const mappedWorker: Worker = {
@@ -574,6 +585,28 @@ export function App() {
     addToast('info', 'Worker account status updated.');
   };
 
+  const handleDeleteWorker = async (workerId: string) => {
+    const target = data.workers.find((w) => w.id === workerId);
+    const res = await deleteWorkerFromCloud(workerId);
+    if (!res.ok) {
+      addToast('error', `Failed to delete worker from cloud: ${res.error || 'Unknown error'}`);
+      return;
+    }
+    setData((prev) => ({
+      ...prev,
+      workers: prev.workers.filter((w) => w.id !== workerId),
+      bookings: prev.bookings.filter((b) => b.workerId !== workerId),
+      session:
+        prev.session?.role === 'worker' && prev.session.userId === workerId
+          ? null
+          : prev.session,
+    }));
+    if (selectedWorkerId === workerId) setSelectedWorkerId(null);
+    if (bookingWorkerId === workerId) setBookingWorkerId(null);
+    if (chatBooking?.workerId === workerId) setChatBooking(null);
+    addToast('success', `Deleted worker "${target?.name || workerId}" and associated data.`);
+  };
+
   const handleAddCategory = (category: Category) => {
     setData((prev) => ({ ...prev, categories: [...prev.categories, category] }));
     void syncCategoryToCloud(category);
@@ -705,6 +738,7 @@ export function App() {
             bookings={data.bookings}
             onVerifyWorker={handleVerifyWorker}
             onSuspendWorker={handleSuspendWorker}
+            onDeleteWorker={handleDeleteWorker}
             onAddCategory={handleAddCategory}
             onToggleCategory={handleToggleCategory}
             onResetDemo={handleResetDemo}

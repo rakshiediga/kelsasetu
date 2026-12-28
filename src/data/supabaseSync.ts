@@ -232,6 +232,23 @@ export async function syncWorkerToCloud(worker: Worker): Promise<void> {
   await supabase.from('workers').upsert(toDbWorker(worker));
 }
 
+export async function deleteWorkerFromCloud(
+  workerId: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (!supabase) return { ok: true };
+  try {
+    const { error } = await supabase.from('workers').delete().eq('id', workerId);
+    if (error) {
+      console.error('deleteWorkerFromCloud failed:', error);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch (err: any) {
+    console.error('deleteWorkerFromCloud exception:', err);
+    return { ok: false, error: err?.message || 'Failed to delete worker' };
+  }
+}
+
 export async function syncCustomerToCloud(customer: Customer): Promise<void> {
   if (!supabase) return;
   await supabase.from('customers').upsert(toDbCustomer(customer));

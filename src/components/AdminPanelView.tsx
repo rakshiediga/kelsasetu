@@ -15,6 +15,7 @@ import {
   Eye,
   X,
   Database,
+  Trash2,
 } from 'lucide-react';
 import type { Booking, Category, Customer, Worker } from '../types';
 import { formatCurrency } from '../data/store';
@@ -28,6 +29,7 @@ interface AdminPanelViewProps {
   bookings: Booking[];
   onVerifyWorker: (workerId: string) => void;
   onSuspendWorker: (workerId: string) => void;
+  onDeleteWorker: (workerId: string) => void;
   onAddCategory: (category: Category) => void;
   onToggleCategory: (categoryId: string) => void;
   onResetDemo: () => void;
@@ -41,6 +43,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   bookings,
   onVerifyWorker,
   onSuspendWorker,
+  onDeleteWorker,
   onAddCategory,
   onToggleCategory,
   onResetDemo,
@@ -302,6 +305,21 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                               </>
                             )}
                           </button>
+                          <button
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `Delete "${w.name}" permanently? This also removes their bookings and chats.`
+                                )
+                              ) {
+                                onDeleteWorker(w.id);
+                              }
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg font-bold text-[11px] bg-red-600 text-white hover:bg-red-700 flex items-center gap-1"
+                            title="Delete worker permanently"
+                          >
+                            <Trash2 className="w-3 h-3" /> Delete
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -559,26 +577,43 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 )}
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  onClick={() => setKycWorker(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 hover:bg-slate-50"
-                >
-                  Close
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <button
                   onClick={() => {
-                    onVerifyWorker(kycWorker.id);
-                    setKycWorker({ ...kycWorker, isVerified: !kycWorker.isVerified });
+                    if (
+                      window.confirm(
+                        `Delete "${kycWorker.name}" permanently? This also removes their bookings and chats.`
+                      )
+                    ) {
+                      onDeleteWorker(kycWorker.id);
+                      setKycWorker(null);
+                    }
                   }}
-                  className={`px-4 py-2 rounded-xl font-bold text-white ${
-                    kycWorker.isVerified
-                      ? 'bg-slate-600 hover:bg-slate-700'
-                      : 'bg-teal-600 hover:bg-teal-700'
-                  }`}
+                  className="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-bold text-xs flex items-center gap-1.5"
                 >
-                  {kycWorker.isVerified ? 'Remove Verification' : 'Approve & Verify Worker'}
+                  <Trash2 className="w-3.5 h-3.5" /> Delete Worker
                 </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setKycWorker(null)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 hover:bg-slate-50"
+                  >
+                    Close
+                  </button>
+                  <button
+                    onClick={() => {
+                      onVerifyWorker(kycWorker.id);
+                      setKycWorker({ ...kycWorker, isVerified: !kycWorker.isVerified });
+                    }}
+                    className={`px-4 py-2 rounded-xl font-bold text-white ${
+                      kycWorker.isVerified
+                        ? 'bg-slate-600 hover:bg-slate-700'
+                        : 'bg-teal-600 hover:bg-teal-700'
+                    }`}
+                  >
+                    {kycWorker.isVerified ? 'Remove Verification' : 'Approve & Verify Worker'}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
