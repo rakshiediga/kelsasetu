@@ -592,6 +592,34 @@ export function App() {
           setSelectedWorkerId(null);
           setBookingWorkerId(w.id);
         }}
+        onPreBookChat={(w) => {
+          const customerId = data.session?.userId || 'guest';
+          const customerName = data.session?.name || 'Customer';
+          const inquiryBooking: Booking = {
+            id: `INQ-${w.id}-${customerId}`,
+            customerId,
+            customerName,
+            customerPhone: loggedInCustomer?.phone || '',
+            workerId: w.id,
+            workerName: w.name,
+            categoryId: w.categoryId,
+            serviceTitle: 'Pre-booking Problem Check',
+            address: w.location,
+            location: w.location,
+            scheduledDate: new Date().toISOString().slice(0, 10),
+            scheduledTime: 'Flexible',
+            notes: 'Customer wants to explain the problem before confirming booking.',
+            baseAmount: w.baseRate,
+            platformFee: Math.round(w.baseRate * 0.1),
+            totalAmount: w.baseRate + Math.round(w.baseRate * 0.1),
+            paymentMethod: 'cash',
+            paymentStatus: 'pending',
+            status: 'pending',
+            createdAt: new Date().toISOString(),
+          };
+          setSelectedWorkerId(null);
+          setChatBooking(inquiryBooking);
+        }}
       />
 
       <BookingPaymentModal

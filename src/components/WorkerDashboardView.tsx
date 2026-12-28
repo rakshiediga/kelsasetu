@@ -389,13 +389,20 @@ export const WorkerDashboardView: React.FC<WorkerDashboardViewProps> = ({
                 </div>
 
                 {/* Action buttons */}
-                <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
-                  <button
-                    onClick={() => onOpenChat(b)}
-                    className="px-3.5 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center gap-1.5 mr-auto"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" /> Chat / Voice / Photo
-                  </button>
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                  <div className="mr-auto flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => onOpenChat(b)}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center gap-1.5"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" /> Chat / Voice / Photo
+                    </button>
+                    {b.status === 'pending' && (
+                      <span className="text-[11px] text-slate-500 font-medium">
+                        Check problem first, then Accept or Decline
+                      </span>
+                    )}
+                  </div>
                   {b.status === 'pending' && (
                     <>
                       <button

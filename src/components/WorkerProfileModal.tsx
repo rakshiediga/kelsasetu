@@ -11,6 +11,7 @@ import {
   Image as ImageIcon,
   MessageSquare,
   ExternalLink,
+  MessageCircle,
 } from 'lucide-react';
 import type { Category, Worker } from '../types';
 import { formatCurrency } from '../data/store';
@@ -21,6 +22,7 @@ interface WorkerProfileModalProps {
   category?: Category;
   onClose: () => void;
   onBook: (worker: Worker) => void;
+  onPreBookChat: (worker: Worker) => void;
 }
 
 export const WorkerProfileModal: React.FC<WorkerProfileModalProps> = ({
@@ -28,6 +30,7 @@ export const WorkerProfileModal: React.FC<WorkerProfileModalProps> = ({
   category,
   onClose,
   onBook,
+  onPreBookChat,
 }) => {
   if (!worker) return null;
 
@@ -269,19 +272,28 @@ export const WorkerProfileModal: React.FC<WorkerProfileModalProps> = ({
         </div>
 
         {/* Sticky Footer */}
-        <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-4">
+        <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-[11px] font-semibold text-slate-500">Base visit charge</div>
             <div className="text-xl font-extrabold text-slate-900">
               {formatCurrency(worker.baseRate)}
             </div>
           </div>
-          <button
-            onClick={() => onBook(worker)}
-            className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/25 transition-all"
-          >
-            {worker.isActive ? 'Book & Pay Online' : 'Schedule Booking'}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => onPreBookChat(worker)}
+              className="px-4 py-3 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-all"
+            >
+              <MessageCircle className="w-4 h-4" />
+              Chat First
+            </button>
+            <button
+              onClick={() => onBook(worker)}
+              className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-600/25 transition-all"
+            >
+              {worker.isActive ? 'Book & Pay' : 'Schedule'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
