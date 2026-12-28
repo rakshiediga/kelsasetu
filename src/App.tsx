@@ -193,12 +193,22 @@ export function App() {
     };
   }, [addToast]);
 
-  // Handle clickable Supabase email verification / Forgot PIN magic link return
+  // Handle clickable Supabase email verification / Forgot PIN magic link return (ONLY when arriving via link!)
   useEffect(() => {
     if (!supabase) return;
+    const isMagicLinkReturn =
+      window.location.hash.includes('access_token=') ||
+      window.location.search.includes('code=') ||
+      window.location.search.includes('type=magiclink');
+    if (!isMagicLinkReturn) return;
+
+    const handledKey = 'kelsasetu_pin_reset_handled';
     const { data: authSub } = supabase.auth.onAuthStateChange((event, supaSession) => {
-      if (event === 'SIGNED_IN' && supaSession?.user?.email) {
+      if (event === 'SIGNED_IN' && supaSession?.user?.email && !sessionStorage.getItem(handledKey)) {
+        sessionStorage.setItem(handledKey, '1');
         const email = supaSession.user.email.toLowerCase();
+        // Clean URL token immediately so refresh never re-triggers the modal
+        window.history.replaceState({}, '', window.location.pathname);
         setData((prev) => {
           const matchWorker = prev.workers.find((w) => w.email.toLowerCase() === email);
           const matchCustomer = prev.customers.find((c) => c.email.toLowerCase() === email);
@@ -709,6 +719,8 @@ export function App() {
                 setResetNewPin('');
                 setResetConfirmPin('');
                 setShowPinResetModal(false);
+                sessionStorage.removeItem('kelsasetu_pin_reset_handled');
+                void supabase?.auth.signOut();
               }}
               className="space-y-3"
             >
@@ -743,7 +755,11 @@ export function App() {
               <div className="flex gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setShowPinResetModal(false)}
+                  onClick={() => {
+                    setShowPinResetModal(false);
+                    sessionStorage.removeItem('kelsasetu_pin_reset_handled');
+                    void supabase?.auth.signOut();
+                  }}
                   className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
                 >
                   Skip
