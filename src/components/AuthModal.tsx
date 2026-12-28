@@ -322,7 +322,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       try {
         const { error: otpErr } = await supabase.auth.signInWithOtp({
           email: found.email,
-          options: { shouldCreateUser: true },
+          options: {
+            shouldCreateUser: true,
+            emailRedirectTo: window.location.origin,
+          },
         });
         if (!otpErr) {
           setDemoResetCode(null);
