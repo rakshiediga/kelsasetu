@@ -10,9 +10,11 @@ import {
   CheckCircle2,
   Image as ImageIcon,
   MessageSquare,
+  ExternalLink,
 } from 'lucide-react';
 import type { Category, Worker } from '../types';
 import { formatCurrency } from '../data/store';
+import { getOpenStreetMapEmbedUrl, LOCALITY_COORDS } from '../utils/geo';
 
 interface WorkerProfileModalProps {
   worker: Worker | null;
@@ -139,6 +141,46 @@ export const WorkerProfileModal: React.FC<WorkerProfileModalProps> = ({
               Contact: <span className="font-semibold text-slate-700">+91 {worker.phone}</span> (also shared after booking)
             </div>
           </div>
+
+          {/* Live Location Map (OpenStreetMap — Free) */}
+          {(() => {
+            const coords =
+              worker.lat && worker.lng
+                ? { lat: worker.lat, lng: worker.lng }
+                : LOCALITY_COORDS[worker.location];
+            if (!coords) return null;
+            return (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-teal-600" />
+                    Service Location ({worker.location})
+                    {worker.lat && worker.lng && (
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Live GPS
+                      </span>
+                    )}
+                  </h3>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-bold text-teal-700 hover:underline flex items-center gap-1"
+                  >
+                    Directions <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <div className="rounded-xl overflow-hidden border border-slate-200 h-44 bg-slate-100">
+                  <iframe
+                    title={`${worker.name} location`}
+                    src={getOpenStreetMapEmbedUrl(coords.lat, coords.lng)}
+                    className="w-full h-full border-0"
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Portfolio / Completed Work */}
           <div>

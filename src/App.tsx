@@ -20,6 +20,7 @@ import { AdminPanelView } from './components/AdminPanelView';
 import { AuthModal } from './components/AuthModal';
 import { ToastContainer, type ToastMessage } from './components/Toast';
 import { InstallAppBanner } from './components/InstallAppBanner';
+import type { Language } from './i18n';
 
 export function App() {
   const [data, setData] = useState<AppData>(() => loadData());
@@ -32,6 +33,7 @@ export function App() {
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [lang, setLang] = useState<Language>('en');
 
   useEffect(() => {
     saveData(data);
@@ -273,6 +275,8 @@ export function App() {
         onNavigate={setActiveView}
         session={data.session}
         activeWorkersCount={activeWorkersCount}
+        lang={lang}
+        onToggleLang={() => setLang((l) => (l === 'en' ? 'kn' : 'en'))}
         onOpenAuth={openAuth}
         onLogout={handleLogout}
       />
@@ -282,6 +286,7 @@ export function App() {
           <MarketplaceView
             categories={data.categories}
             workers={data.workers}
+            lang={lang}
             onSelectWorker={(w) => setSelectedWorkerId(w.id)}
             onBookWorker={(w) => setBookingWorkerId(w.id)}
             onJoinAsWorker={() => openAuth('worker', 'signup')}

@@ -17,10 +17,13 @@ import type { Category, Worker } from '../types';
 import { LOCATIONS } from '../data/seed';
 import { formatCurrency } from '../data/store';
 import { CategoryIcon } from './CategoryIcon';
+import { TRANSLATIONS, type Language } from '../i18n';
+import { getDistanceKm, LOCALITY_COORDS, type Coordinates } from '../utils/geo';
 
 interface MarketplaceViewProps {
   categories: Category[];
   workers: Worker[];
+  lang: Language;
   onSelectWorker: (worker: Worker) => void;
   onBookWorker: (worker: Worker) => void;
   onJoinAsWorker: () => void;
@@ -30,17 +33,20 @@ interface MarketplaceViewProps {
 export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   categories,
   workers,
+  lang,
   onSelectWorker,
   onBookWorker,
   onJoinAsWorker,
   onToast,
 }) => {
+  const t = TRANSLATIONS[lang];
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedLocation, setSelectedLocation] = useState<string>('All Locations');
   const [activeOnly, setActiveOnly] = useState<boolean>(false);
   const [verifiedOnly, setVerifiedOnly] = useState<boolean>(false);
   const [locating, setLocating] = useState(false);
+  const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
 
   const activeCategories = useMemo(() => categories.filter((c) => c.active), [categories]);
 
@@ -89,17 +95,19 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      () => {
-        setSelectedLocation('Indiranagar');
+      (pos) => {
+        setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setSelectedLocation('All Locations');
         setLocating(false);
-        onToast('success', 'Location detected! Showing workers near Indiranagar.');
+        onToast('success', 'Live GPS detected! Showing distance to each worker.');
       },
       () => {
+        setUserCoords(LOCALITY_COORDS.Indiranagar);
         setSelectedLocation('Koramangala');
         setLocating(false);
-        onToast('info', 'GPS unavailable — showing top workers in Koramangala.');
+        onToast('info', 'GPS unavailable — showing top workers near Koramangala.');
       },
-      { timeout: 3000 }
+      { timeout: 3500 }
     );
   };
 
@@ -115,11 +123,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               {liveWorkers.length} skilled workers active right now near you
             </div>
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12]">
-              Find trusted local workers <span className="text-teal-300">in minutes</span>.
+              {t.heroTitle} <span className="text-teal-300">{t.heroTitleHighlight}</span>.
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
-              Book verified plumbers, electricians, carpenters, painters & more right in your area.
-              View their past work portfolio, check live availability, and pay securely online.
+              {t.heroSubtitle}
             </p>
           </div>
 
@@ -131,7 +138,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search plumber, krushi, farm work, tractor, carpenter..."
+                  placeholder={t.searchPlaceholder}
                   className="w-full pl-10 pr-3 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
                 />
               </div>
@@ -171,7 +178,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   }}
                   className="w-full h-full py-3 px-5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-sm"
                 >
-                  Search Workers
+                  {t.searchWorkers}
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -201,10 +208,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         <div className="flex items-end justify-between gap-4 mb-5">
           <div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-              Browse by Service
+              {t.browseByService}
             </h2>
             <p className="text-sm text-slate-500 mt-0.5">
-              Tap a category to find skilled workers available in your area
+              {t.browseSub}
             </p>
           </div>
           {selectedCategory !== 'all' && (
@@ -212,7 +219,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               onClick={() => setSelectedCategory('all')}
               className="text-xs font-bold text-teal-700 hover:underline"
             >
-              Show All Services
+              {t.showAllServices}
             </button>
           )}
         </div>
@@ -328,6 +335,15 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredWorkers.map((worker) => {
               const cat = categories.find((c) => c.id === worker.categoryId);
+              const workerCoords =
+                worker.lat && worker.lng
+                  ? { lat: worker.lat, lng: worker.lng }
+                  : LOCALITY_COORDS[worker.location];
+              const refCoords =
+                userCoords ||
+                (selectedLocation !== 'All Locations' ? LOCALITY_COORDS[selectedLocation] : null);
+              const distanceKm =
+                refCoords && workerCoords ? getDistanceKm(refCoords, workerCoords) : null;
               return (
                 <div
                   key={worker.id}
@@ -404,6 +420,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 text-slate-400" />
                         {worker.location}
+                        {distanceKm !== null && (
+                          <span className="ml-1 px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 text-[10px] font-bold">
+                            {distanceKm} {t.away}
+                          </span>
+                        )}
                       </span>
                       <span className="flex items-center gap-1">
                         <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
@@ -451,7 +472,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                         onClick={() => onSelectWorker(worker)}
                         className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors"
                       >
-                        View Profile
+                        {t.viewProfile}
                       </button>
                       <button
                         onClick={() => onBookWorker(worker)}
@@ -461,7 +482,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                             : 'bg-slate-800 hover:bg-slate-900 text-white'
                         }`}
                       >
-                        {worker.isActive ? 'Book Now' : 'Schedule'}
+                        {worker.isActive ? t.bookNow : t.schedule}
                       </button>
                     </div>
                   </div>

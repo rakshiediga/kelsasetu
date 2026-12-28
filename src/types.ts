@@ -39,6 +39,8 @@ export interface Worker {
   customServiceName?: string; // Used when worker selects "Other" and enters work manually
   location: string;
   city: string;
+  lat?: number;
+  lng?: number;
   currentAddress?: string;
   permanentAddress?: string;
   photoUrl?: string;

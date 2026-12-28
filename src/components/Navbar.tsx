@@ -9,8 +9,10 @@ import {
   Menu,
   X,
   Wrench,
+  Languages,
 } from 'lucide-react';
 import type { Session, UserRole } from '../types';
+import { TRANSLATIONS, type Language } from '../i18n';
 
 export type ActiveView = 'marketplace' | 'customer-bookings' | 'worker-dashboard' | 'admin-panel';
 
@@ -19,6 +21,8 @@ interface NavbarProps {
   onNavigate: (view: ActiveView) => void;
   session: Session | null;
   activeWorkersCount: number;
+  lang: Language;
+  onToggleLang: () => void;
   onOpenAuth: (defaultRole?: UserRole, defaultMode?: 'login' | 'signup') => void;
   onLogout: () => void;
 }
@@ -28,10 +32,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   session,
   activeWorkersCount,
+  lang,
+  onToggleLang,
   onOpenAuth,
   onLogout,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const t = TRANSLATIONS[lang];
 
   const navClick = (view: ActiveView) => {
     onNavigate(view);
@@ -71,7 +78,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <Search className="w-4 h-4" />
-            Find Workers
+            {t.findWorkers}
           </button>
 
           <button
@@ -83,7 +90,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <CalendarCheck className="w-4 h-4" />
-            My Bookings
+            {t.myBookings}
           </button>
 
           <button
@@ -101,7 +108,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <Briefcase className="w-4 h-4" />
-            Worker Portal
+            {t.workerPortal}
           </button>
 
           <button
@@ -119,12 +126,20 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
-            Admin
+            {t.admin}
           </button>
         </nav>
 
         {/* Auth Actions */}
         <div className="hidden md:flex items-center gap-2 shrink-0">
+          <button
+            onClick={onToggleLang}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-1 transition-colors"
+            title="Switch Language (English / ಕನ್ನಡ)"
+          >
+            <Languages className="w-3.5 h-3.5 text-teal-600" />
+            {lang === 'en' ? 'ಕನ್ನಡ' : 'EN'}
+          </button>
           {session ? (
             <div className="flex items-center gap-2.5">
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200/80">
@@ -153,26 +168,34 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-colors flex items-center gap-1.5"
               >
                 <User className="w-4 h-4" />
-                Login
+                {t.login}
               </button>
               <button
                 onClick={() => onOpenAuth('worker', 'signup')}
                 className="px-4 py-2 rounded-lg text-sm font-semibold bg-teal-600 text-white hover:bg-teal-700 shadow-sm shadow-teal-600/20 transition-all"
               >
-                Join as Worker
+                {t.joinAsWorker}
               </button>
             </>
           )}
         </div>
 
         {/* Mobile menu button */}
-        <button
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
-          aria-label="Toggle menu"
-        >
-          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="md:hidden flex items-center gap-1.5">
+          <button
+            onClick={onToggleLang}
+            className="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-700"
+          >
+            {lang === 'en' ? 'ಕನ್ನಡ' : 'EN'}
+          </button>
+          <button
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+            aria-label="Toggle menu"
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Dropdown */}

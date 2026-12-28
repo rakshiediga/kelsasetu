@@ -18,6 +18,7 @@ import {
   Settings,
   Camera,
   Upload,
+  LocateFixed,
 } from 'lucide-react';
 import type { Booking, Category, PortfolioItem, Worker } from '../types';
 import { LOCATIONS, PORTFOLIO_GRADIENTS } from '../data/seed';
@@ -208,18 +209,46 @@ export const WorkerDashboardView: React.FC<WorkerDashboardViewProps> = ({
           </div>
         </div>
 
-        {/* Big Toggle Button */}
-        <button
-          onClick={() => onToggleActive(worker.id)}
-          className={`px-6 py-3.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-lg transition-all shrink-0 cursor-pointer ${
-            worker.isActive
-              ? 'bg-white text-emerald-800 hover:bg-emerald-50'
-              : 'bg-emerald-500 text-white hover:bg-emerald-400'
-          }`}
-        >
-          <Power className="w-4 h-4" />
-          {worker.isActive ? 'ONLINE · Tap to Go Offline' : 'OFFLINE · Tap to Go Active'}
-        </button>
+        {/* Big Toggle Button + Live GPS */}
+        <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
+          <button
+            onClick={() => {
+              if (!navigator.geolocation) {
+                onToast('error', 'GPS is not supported on this device.');
+                return;
+              }
+              navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                  onUpdateWorker({
+                    ...worker,
+                    lat: pos.coords.latitude,
+                    lng: pos.coords.longitude,
+                  });
+                  onToast('success', 'Live GPS location updated for nearby customers!');
+                },
+                () => {
+                  onToast('error', 'Please allow location permission to broadcast live GPS.');
+                }
+              );
+            }}
+            className="px-4 py-3.5 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all cursor-pointer"
+          >
+            <LocateFixed className="w-4 h-4" />
+            {worker.lat && worker.lng ? 'Update Live GPS' : 'Share Live GPS'}
+          </button>
+
+          <button
+            onClick={() => onToggleActive(worker.id)}
+            className={`px-6 py-3.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-lg transition-all cursor-pointer ${
+              worker.isActive
+                ? 'bg-white text-emerald-800 hover:bg-emerald-50'
+                : 'bg-emerald-500 text-white hover:bg-emerald-400'
+            }`}
+          >
+            <Power className="w-4 h-4" />
+            {worker.isActive ? 'ONLINE · Tap to Go Offline' : 'OFFLINE · Tap to Go Active'}
+          </button>
+        </div>
       </div>
 
       {/* KPI Row */}
