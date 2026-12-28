@@ -36,6 +36,10 @@ export function App() {
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [lang, setLang] = useState<Language>('en');
+  const [showPinResetModal, setShowPinResetModal] = useState(false);
+  const [resetNewPin, setResetNewPin] = useState('');
+  const [resetConfirmPin, setResetConfirmPin] = useState('');
+  const [resetPinError, setResetPinError] = useState('');
 
   useEffect(() => {
     saveData(data);
@@ -198,7 +202,8 @@ export function App() {
           const matchCustomer = prev.customers.find((c) => c.email.toLowerCase() === email);
           if (matchWorker) {
             setActiveView('worker-dashboard');
-            addToast('success', 'Email verified! Signed into your Worker Portal.');
+            setShowPinResetModal(true);
+            addToast('success', 'Email verified! Please set your new 4-digit PIN.');
             return {
               ...prev,
               session: { role: 'worker', userId: matchWorker.id, name: matchWorker.name },
@@ -206,7 +211,8 @@ export function App() {
           }
           if (matchCustomer) {
             setActiveView('customer-bookings');
-            addToast('success', 'Email verified! Signed in successfully.');
+            setShowPinResetModal(true);
+            addToast('success', 'Email verified! Please set your new 4-digit PIN.');
             return {
               ...prev,
               session: { role: 'customer', userId: matchCustomer.id, name: matchCustomer.name },
@@ -610,6 +616,91 @@ export function App() {
 
       <InstallAppBanner />
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+
+      {/* Automatic Set New 4-Digit PIN modal after email verification link */}
+      {showPinResetModal && data.session && data.session.role !== 'admin' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm border border-slate-200 p-6 space-y-4 animate-slide-up">
+            <div>
+              <h3 className="text-lg font-extrabold text-slate-900">Set Your New 4-Digit PIN</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Email verified for <strong>{data.session.name}</strong>. Create a new 4-digit PIN for future logins.
+              </p>
+            </div>
+            {resetPinError && (
+              <div className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                {resetPinError}
+              </div>
+            )}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setResetPinError('');
+                if (resetNewPin.length !== 4) {
+                  setResetPinError('Please enter exactly 4 digits.');
+                  return;
+                }
+                if (resetNewPin !== resetConfirmPin) {
+                  setResetPinError('Both 4-digit PINs must match.');
+                  return;
+                }
+                if (data.session) {
+                  handleResetPin(data.session.role, data.session.userId, resetNewPin);
+                  addToast('success', 'New 4-digit PIN saved to cloud!');
+                }
+                setResetNewPin('');
+                setResetConfirmPin('');
+                setShowPinResetModal(false);
+              }}
+              className="space-y-3"
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">New PIN</label>
+                  <input
+                    required
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={resetNewPin}
+                    onChange={(e) => setResetNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="••••"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm tracking-[0.4em] font-bold text-center"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Confirm PIN</label>
+                  <input
+                    required
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={resetConfirmPin}
+                    onChange={(e) => setResetConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="••••"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm tracking-[0.4em] font-bold text-center"
+                  />
+                </div>
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowPinResetModal(false)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                >
+                  Skip
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm"
+                >
+                  Save New PIN
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
