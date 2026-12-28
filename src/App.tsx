@@ -599,6 +599,9 @@ export function App() {
             Find trusted local plumbers, electricians, carpenters & more · 100% Free-to-Host Web App
           </div>
           <div className="flex gap-4 font-semibold">
+            <a href="/guides/" className="hover:text-teal-700">
+              Guides & Tips
+            </a>
             <button onClick={() => openAuth('worker', 'login')} className="hover:text-teal-700">
               Worker Login
             </button>
