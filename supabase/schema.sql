@@ -117,3 +117,19 @@ create policy "Allow public uploads to kelsasetu-uploads"
 on storage.objects for all
 using (bucket_id = 'kelsasetu-uploads')
 with check (bucket_id = 'kelsasetu-uploads');
+
+-- 7. Booking Chat Messages (Text, Photo, Video, Voice)
+create table if not exists public.messages (
+  id text primary key,
+  booking_id text not null references public.bookings(id) on delete cascade,
+  sender_role text not null,
+  sender_name text not null,
+  text text not null default '',
+  media_type text not null default 'text',
+  media_url text,
+  created_at timestamptz not null default now()
+);
+
+alter publication supabase_realtime add table public.messages;
+alter table public.messages enable row level security;
+create policy "Allow public read/write messages" on public.messages for all using (true) with check (true);

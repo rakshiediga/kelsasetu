@@ -20,6 +20,7 @@ import {
   Upload,
   LocateFixed,
   Bell,
+  MessageCircle,
 } from 'lucide-react';
 import type { Booking, Category, PortfolioItem, Worker } from '../types';
 import { LOCATIONS, PORTFOLIO_GRADIENTS } from '../data/seed';
@@ -35,6 +36,7 @@ interface WorkerDashboardViewProps {
   onToggleActive: (workerId: string) => void;
   onUpdateWorker: (worker: Worker) => void;
   onUpdateBookingStatus: (bookingId: string, status: Booking['status']) => void;
+  onOpenChat: (booking: Booking) => void;
   onToast: (type: 'success' | 'error' | 'info', text: string) => void;
 }
 
@@ -45,6 +47,7 @@ export const WorkerDashboardView: React.FC<WorkerDashboardViewProps> = ({
   onToggleActive,
   onUpdateWorker,
   onUpdateBookingStatus,
+  onOpenChat,
   onToast,
 }) => {
   const [tab, setTab] = useState<'jobs' | 'portfolio' | 'profile'>('jobs');
@@ -387,6 +390,12 @@ export const WorkerDashboardView: React.FC<WorkerDashboardViewProps> = ({
 
                 {/* Action buttons */}
                 <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
+                  <button
+                    onClick={() => onOpenChat(b)}
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center gap-1.5 mr-auto"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" /> Chat / Voice / Photo
+                  </button>
                   {b.status === 'pending' && (
                     <>
                       <button

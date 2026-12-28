@@ -22,6 +22,7 @@ import { AdminPanelView } from './components/AdminPanelView';
 import { AuthModal } from './components/AuthModal';
 import { ToastContainer, type ToastMessage } from './components/Toast';
 import { InstallAppBanner } from './components/InstallAppBanner';
+import { BookingChatModal } from './components/BookingChatModal';
 import type { Language } from './i18n';
 
 export function App() {
@@ -40,6 +41,7 @@ export function App() {
   const [resetNewPin, setResetNewPin] = useState('');
   const [resetConfirmPin, setResetConfirmPin] = useState('');
   const [resetPinError, setResetPinError] = useState('');
+  const [chatBooking, setChatBooking] = useState<Booking | null>(null);
 
   useEffect(() => {
     saveData(data);
@@ -524,6 +526,7 @@ export function App() {
             session={data.session}
             onCancelBooking={handleCancelBooking}
             onRateBooking={handleRateBooking}
+            onOpenChat={(b) => setChatBooking(b)}
             onFindWorkers={() => setActiveView('marketplace')}
           />
         )}
@@ -536,6 +539,7 @@ export function App() {
             onToggleActive={handleToggleWorkerActive}
             onUpdateWorker={handleUpdateWorker}
             onUpdateBookingStatus={handleUpdateBookingStatus}
+            onOpenChat={(b) => setChatBooking(b)}
             onToast={addToast}
           />
         )}
@@ -616,6 +620,14 @@ export function App() {
 
       <InstallAppBanner />
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+
+      <BookingChatModal
+        booking={chatBooking}
+        senderRole={data.session?.role || 'customer'}
+        senderName={data.session?.name || chatBooking?.customerName || 'User'}
+        onClose={() => setChatBooking(null)}
+        onToast={addToast}
+      />
 
       {/* Automatic Set New 4-Digit PIN modal after email verification link */}
       {showPinResetModal && data.session && data.session.role !== 'admin' && (

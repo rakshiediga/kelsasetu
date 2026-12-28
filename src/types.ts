@@ -111,6 +111,19 @@ export interface Session {
   name: string;
 }
 
+export type ChatMediaType = 'text' | 'image' | 'video' | 'audio';
+
+export interface ChatMessage {
+  id: string;
+  bookingId: string;
+  senderRole: UserRole;
+  senderName: string;
+  text: string;
+  mediaType: ChatMediaType;
+  mediaUrl?: string;
+  createdAt: string;
+}
+
 export interface AppData {
   categories: Category[];
   workers: Worker[];

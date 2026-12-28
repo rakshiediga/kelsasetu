@@ -9,6 +9,7 @@ import {
   Search,
   XCircle,
   Download,
+  MessageCircle,
 } from 'lucide-react';
 import type { Booking, Session } from '../types';
 import { formatCurrency } from '../data/store';
@@ -19,6 +20,7 @@ interface CustomerBookingsViewProps {
   session: Session | null;
   onCancelBooking: (bookingId: string) => void;
   onRateBooking: (bookingId: string, rating: number, comment: string) => void;
+  onOpenChat: (booking: Booking) => void;
   onFindWorkers: () => void;
 }
 
@@ -35,6 +37,7 @@ export const CustomerBookingsView: React.FC<CustomerBookingsViewProps> = ({
   session,
   onCancelBooking,
   onRateBooking,
+  onOpenChat,
   onFindWorkers,
 }) => {
   const [ratingBookingId, setRatingBookingId] = useState<string | null>(null);
@@ -149,6 +152,12 @@ export const CustomerBookingsView: React.FC<CustomerBookingsViewProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => onOpenChat(b)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center gap-1"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" /> Chat
+                  </button>
                   <button
                     onClick={() => openBookingReceipt(b)}
                     className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 flex items-center gap-1"
