@@ -187,6 +187,40 @@ export function App() {
     };
   }, [addToast]);
 
+  // Handle clickable Supabase email verification / Forgot PIN magic link return
+  useEffect(() => {
+    if (!supabase) return;
+    const { data: authSub } = supabase.auth.onAuthStateChange((event, supaSession) => {
+      if (event === 'SIGNED_IN' && supaSession?.user?.email) {
+        const email = supaSession.user.email.toLowerCase();
+        setData((prev) => {
+          const matchWorker = prev.workers.find((w) => w.email.toLowerCase() === email);
+          const matchCustomer = prev.customers.find((c) => c.email.toLowerCase() === email);
+          if (matchWorker) {
+            setActiveView('worker-dashboard');
+            addToast('success', 'Email verified! Signed into your Worker Portal.');
+            return {
+              ...prev,
+              session: { role: 'worker', userId: matchWorker.id, name: matchWorker.name },
+            };
+          }
+          if (matchCustomer) {
+            setActiveView('customer-bookings');
+            addToast('success', 'Email verified! Signed in successfully.');
+            return {
+              ...prev,
+              session: { role: 'customer', userId: matchCustomer.id, name: matchCustomer.name },
+            };
+          }
+          return prev;
+        });
+      }
+    });
+    return () => {
+      authSub.subscription.unsubscribe();
+    };
+  }, [addToast]);
+
   const openAuth = (defaultRole: UserRole = 'customer', defaultMode: 'login' | 'signup' = 'login') => {
     setAuthRole(defaultRole);
     setAuthMode(defaultMode);

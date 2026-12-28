@@ -498,7 +498,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             ) : (
               <form onSubmit={handleConfirmResetPin} className="space-y-3.5">
                 <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
-                  Reset code sent to <strong>{resetEmailSentTo}</strong>!
+                  Reset email sent to <strong>{resetEmailSentTo}</strong>!
+                  <div className="mt-1 text-emerald-800">
+                    Open your email and <strong>click the link</strong> to sign back in directly, or enter the 6-digit OTP below if shown.
+                  </div>
                   {demoResetCode && (
                     <div className="mt-1 font-extrabold text-teal-800">
                       Demo Code (email not configured): <span className="tracking-widest">{demoResetCode}</span>
