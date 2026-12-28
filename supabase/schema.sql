@@ -133,3 +133,11 @@ create table if not exists public.messages (
 alter publication supabase_realtime add table public.messages;
 alter table public.messages enable row level security;
 create policy "Allow public read/write messages" on public.messages for all using (true) with check (true);
+
+-- 8. Explicit table grants required for Supabase publishable/anon keys
+grant usage on schema public to anon, authenticated;
+grant all on table public.categories to anon, authenticated;
+grant all on table public.workers to anon, authenticated;
+grant all on table public.customers to anon, authenticated;
+grant all on table public.bookings to anon, authenticated;
+grant all on table public.messages to anon, authenticated;
