@@ -141,7 +141,7 @@ export const WorkerProfileModal: React.FC<WorkerProfileModalProps> = ({
             </div>
             <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
               <Phone className="w-3.5 h-3.5 text-teal-600" />
-              Contact: <span className="font-semibold text-slate-700">+91 {worker.phone}</span> (also shared after booking)
+              Contact: <span className="font-semibold text-slate-700">Protected — Use Private Chat or Call Request</span>
             </div>
           </div>
 

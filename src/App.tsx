@@ -668,6 +668,7 @@ export function App() {
 
       <BookingChatModal
         booking={chatBooking}
+        workerPhone={data.workers.find((w) => w.id === chatBooking?.workerId)?.phone}
         senderRole={data.session?.role || 'customer'}
         senderName={data.session?.name || chatBooking?.customerName || 'User'}
         onClose={() => setChatBooking(null)}

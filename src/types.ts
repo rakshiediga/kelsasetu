@@ -111,7 +111,7 @@ export interface Session {
   name: string;
 }
 
-export type ChatMediaType = 'text' | 'image' | 'video' | 'audio';
+export type ChatMediaType = 'text' | 'image' | 'video' | 'audio' | 'call_request' | 'call_accepted' | 'call_declined';
 
 export interface ChatMessage {
   id: string;
