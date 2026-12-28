@@ -391,15 +391,21 @@ export const WorkerDashboardView: React.FC<WorkerDashboardViewProps> = ({
                 {/* Action buttons */}
                 <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
                   <div className="mr-auto flex flex-wrap items-center gap-2">
+                    <a
+                      href={`tel:+91${b.customerPhone.replace(/\D/g, '')}`}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 flex items-center gap-1.5"
+                    >
+                      <Phone className="w-3.5 h-3.5" /> Call Customer
+                    </a>
                     <button
                       onClick={() => onOpenChat(b)}
                       className="px-3.5 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center gap-1.5"
                     >
-                      <MessageCircle className="w-3.5 h-3.5" /> Chat / Voice / Photo
+                      <MessageCircle className="w-3.5 h-3.5" /> Chat / Photo
                     </button>
                     {b.status === 'pending' && (
                       <span className="text-[11px] text-slate-500 font-medium">
-                        Check problem first, then Accept or Decline
+                        Call or check photo first, then Accept
                       </span>
                     )}
                   </div>

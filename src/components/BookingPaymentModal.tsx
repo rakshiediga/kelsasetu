@@ -11,6 +11,8 @@ import {
   MapPin,
   ArrowRight,
   Loader2,
+  Phone,
+  MessageCircle,
 } from 'lucide-react';
 import type { Booking, Category, PaymentMethod, Session, Worker } from '../types';
 import { formatCurrency, generateBookingCode, generateTxnId } from '../data/store';
@@ -55,7 +57,34 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
 
   const handleDetailsSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setStep('payment');
+    setStep('processing');
+    setTimeout(() => {
+      const booking: Booking = {
+        id: generateBookingCode(),
+        customerId: session?.userId || 'guest',
+        customerName: customerName.trim() || 'Guest Customer',
+        customerPhone: phone.trim() || '9800000000',
+        workerId: worker.id,
+        workerName: worker.name,
+        categoryId: worker.categoryId,
+        serviceTitle: serviceTitle.trim() || `${category?.name || 'Home'} Service Visit`,
+        address: address.trim(),
+        location: worker.location,
+        scheduledDate,
+        scheduledTime,
+        notes: notes.trim(),
+        baseAmount,
+        platformFee,
+        totalAmount,
+        paymentMethod: 'upi',
+        paymentStatus: 'pending',
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      };
+      setConfirmedBooking(booking);
+      onConfirmBooking(booking);
+      setStep('done');
+    }, 600);
   };
 
   const handlePayNow = () => {
@@ -233,11 +262,15 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
               </div>
             </div>
 
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-semibold text-emerald-900">
+              No payment needed right now! First talk to {worker.name} by Call / Chat / Photo. You pay <strong>only after the worker accepts</strong>.
+            </div>
+
             <button
               type="submit"
               className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-indigo-600/20"
             >
-              Proceed to Payment
+              Send Job Request (₹0 Now)
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
@@ -372,9 +405,9 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <div>
-              <h3 className="text-xl font-extrabold text-slate-900">Worker Booked Successfully!</h3>
+              <h3 className="text-xl font-extrabold text-slate-900">Job Request Sent! (₹0 Paid)</h3>
               <p className="text-sm text-slate-500 mt-1">
-                Booking ID: <strong className="text-slate-900">{confirmedBooking.id}</strong>
+                Booking ID: <strong className="text-slate-900">{confirmedBooking.id}</strong> · Pay after {worker.name} accepts!
               </p>
             </div>
 
@@ -420,21 +453,29 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
             </div>
 
             <div className="flex flex-col gap-2.5">
-              <a
-                href={`https://wa.me/91${worker.phone.replace(/\D/g, '')}?text=${encodeURIComponent(
-                  `Namaskara ${worker.name}, I just booked you on KelsaSetu!\nBooking ID: ${confirmedBooking.id}\nService: ${confirmedBooking.serviceTitle}\nDate: ${confirmedBooking.scheduledDate} at ${confirmedBooking.scheduledTime}\nAddress: ${confirmedBooking.address}\nPayment: ${confirmedBooking.paymentStatus === 'paid' ? 'Paid Online' : 'Pay After Work'}`
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors"
-              >
-                Send Instant Alert on WhatsApp
-              </a>
+              <div className="grid grid-cols-2 gap-2.5">
+                <a
+                  href={`tel:+91${worker.phone.replace(/\D/g, '')}`}
+                  className="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Phone className="w-4 h-4" /> Call Worker
+                </a>
+                <a
+                  href={`https://wa.me/91${worker.phone.replace(/\D/g, '')}?text=${encodeURIComponent(
+                    `Namaskara ${worker.name}, I sent a job request on KelsaSetu!\nBooking ID: ${confirmedBooking.id}\nService: ${confirmedBooking.serviceTitle}\nDate: ${confirmedBooking.scheduledDate} at ${confirmedBooking.scheduledTime}\nAddress: ${confirmedBooking.address}\nPlease check if you can solve this and accept the job!`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" /> WhatsApp
+                </a>
+              </div>
               <button
                 onClick={onClose}
                 className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm"
               >
-                Done & View Bookings
+                Done & View My Bookings
               </button>
             </div>
           </div>

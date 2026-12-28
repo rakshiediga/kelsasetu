@@ -21,6 +21,7 @@ interface CustomerBookingsViewProps {
   onCancelBooking: (bookingId: string) => void;
   onRateBooking: (bookingId: string, rating: number, comment: string) => void;
   onOpenChat: (booking: Booking) => void;
+  onPayBooking: (bookingId: string, method: Booking['paymentMethod']) => void;
   onFindWorkers: () => void;
 }
 
@@ -38,6 +39,7 @@ export const CustomerBookingsView: React.FC<CustomerBookingsViewProps> = ({
   onCancelBooking,
   onRateBooking,
   onOpenChat,
+  onPayBooking,
   onFindWorkers,
 }) => {
   const [ratingBookingId, setRatingBookingId] = useState<string | null>(null);
@@ -151,7 +153,15 @@ export const CustomerBookingsView: React.FC<CustomerBookingsViewProps> = ({
                   ) : null}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {(b.status === 'accepted' || b.status === 'in_progress') && b.paymentStatus === 'pending' && (
+                    <button
+                      onClick={() => onPayBooking(b.id, 'upi')}
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm flex items-center gap-1"
+                    >
+                      <CreditCard className="w-3.5 h-3.5" /> Pay {formatCurrency(b.totalAmount)} Online
+                    </button>
+                  )}
                   <button
                     onClick={() => onOpenChat(b)}
                     className="px-3 py-1.5 rounded-lg text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center gap-1"

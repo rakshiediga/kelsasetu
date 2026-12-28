@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Wrench, Search, CalendarCheck } from 'lucide-react';
 import type { AppData, Booking, Category, Customer, Session, UserRole, Worker } from './types';
-import { generateId, loadData, resetData, saveData } from './data/store';
+import { generateId, generateTxnId, loadData, resetData, saveData } from './data/store';
 import {
   fetchFromSupabase,
   isSupabaseConfigured,
@@ -264,7 +264,22 @@ export function App() {
       bookings: [booking, ...prev.bookings],
     }));
     void syncBookingToCloud(booking);
-    addToast('success', `Booking ${booking.id} confirmed!`);
+    addToast('success', `Job request ${booking.id} sent! Pay after worker accepts.`);
+  };
+
+  const handlePayBooking = (bookingId: string, method: Booking['paymentMethod']) => {
+    const txnId = generateTxnId(method);
+    setData((prev) => {
+      const nextBookings = prev.bookings.map((b) =>
+        b.id === bookingId
+          ? { ...b, paymentMethod: method, paymentStatus: 'paid' as const, transactionId: txnId }
+          : b
+      );
+      const changed = nextBookings.find((b) => b.id === bookingId);
+      if (changed) void syncBookingToCloud(changed);
+      return { ...prev, bookings: nextBookings };
+    });
+    addToast('success', `Payment successful! Txn ID: ${txnId}`);
   };
 
   const handleCancelBooking = (bookingId: string) => {
@@ -527,6 +542,7 @@ export function App() {
             onCancelBooking={handleCancelBooking}
             onRateBooking={handleRateBooking}
             onOpenChat={(b) => setChatBooking(b)}
+            onPayBooking={handlePayBooking}
             onFindWorkers={() => setActiveView('marketplace')}
           />
         )}
