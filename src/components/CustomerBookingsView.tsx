@@ -8,9 +8,11 @@ import {
   CreditCard,
   Search,
   XCircle,
+  Download,
 } from 'lucide-react';
 import type { Booking, Session } from '../types';
 import { formatCurrency } from '../data/store';
+import { openBookingReceipt } from '../utils/receipt';
 
 interface CustomerBookingsViewProps {
   bookings: Booking[];
@@ -147,6 +149,12 @@ export const CustomerBookingsView: React.FC<CustomerBookingsViewProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => openBookingReceipt(b)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 flex items-center gap-1"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Receipt / PDF
+                  </button>
                   {b.status === 'pending' && (
                     <button
                       onClick={() => onCancelBooking(b.id)}
