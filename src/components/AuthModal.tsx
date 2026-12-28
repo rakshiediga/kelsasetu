@@ -136,11 +136,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         onToast('success', 'Welcome back, Admin!');
         onClose();
       } else {
-        setError(
-          isCustomAdminConfigured
-            ? 'Invalid admin email or password.'
-            : 'Invalid admin credentials. Demo: admin@kelsasetu.in / admin123'
-        );
+        setError('Invalid admin email or password.');
       }
       return;
     }
@@ -158,7 +154,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           onToast('success', `Welcome, ${match.name}!`);
           onClose();
         } else {
-          setError('Customer not found. Use demo login or sign up.');
+          setError('Invalid mobile number or 4-digit PIN. Please check or click "Forgot PIN?".');
         }
       } else {
         const match = workers.find(
@@ -171,7 +167,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           onToast('success', `Signed in as ${match.name}. Toggle Active/Offline anytime!`);
           onClose();
         } else {
-          setError('Worker not found. Use demo login or register as a new worker.');
+          setError('Invalid mobile number or 4-digit PIN. Please check or register as a worker.');
         }
       }
       return;
@@ -462,23 +458,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <ShieldCheck className="w-3.5 h-3.5" /> Admin
             </button>
           </div>
-
-          {/* Quick Demo Login (hidden for Admin when real password is set in Vercel) */}
-          {!(role === 'admin' && isCustomAdminConfigured) && (
-            <div className="rounded-xl bg-teal-50/80 border border-teal-200/70 p-3 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs text-teal-900 font-medium">
-                <Sparkles className="w-4 h-4 text-teal-600 shrink-0" />
-                <span>Instant demo access as <strong>{role}</strong></span>
-              </div>
-              <button
-                type="button"
-                onClick={() => quickDemoLogin(role)}
-                className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold whitespace-nowrap transition-colors"
-              >
-                Try Demo
-              </button>
-            </div>
-          )}
 
           {error && (
             <div className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
