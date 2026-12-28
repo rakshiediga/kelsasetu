@@ -19,12 +19,14 @@ import {
   Camera,
   Upload,
   LocateFixed,
+  Bell,
 } from 'lucide-react';
 import type { Booking, Category, PortfolioItem, Worker } from '../types';
 import { LOCATIONS, PORTFOLIO_GRADIENTS } from '../data/seed';
 import { formatCurrency, generateId } from '../data/store';
 import { compressImageToDataUrl } from '../utils/image';
 import { uploadImageToCloud } from '../data/supabaseSync';
+import { requestNotificationPermission } from '../utils/notify';
 
 interface WorkerDashboardViewProps {
   worker: Worker;
@@ -209,8 +211,20 @@ export const WorkerDashboardView: React.FC<WorkerDashboardViewProps> = ({
           </div>
         </div>
 
-        {/* Big Toggle Button + Live GPS */}
-        <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
+        {/* Big Toggle Button + Live GPS + Alerts */}
+        <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 shrink-0">
+          <button
+            onClick={async () => {
+              const ok = await requestNotificationPermission();
+              if (ok) onToast('success', 'Instant booking alerts enabled!');
+              else onToast('info', 'Please allow notifications in browser settings.');
+            }}
+            className="px-4 py-3.5 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all cursor-pointer"
+          >
+            <Bell className="w-4 h-4" />
+            Enable Alerts
+          </button>
+
           <button
             onClick={() => {
               if (!navigator.geolocation) {

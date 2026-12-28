@@ -10,6 +10,8 @@ import {
   syncCustomerToCloud,
   syncWorkerToCloud,
 } from './data/supabaseSync';
+import { supabase } from './lib/supabase';
+import { showBrowserNotification } from './utils/notify';
 import { Navbar, type ActiveView } from './components/Navbar';
 import { MarketplaceView } from './components/MarketplaceView';
 import { WorkerProfileModal } from './components/WorkerProfileModal';
@@ -62,6 +64,128 @@ export function App() {
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  // Realtime live updates + instant booking notifications
+  useEffect(() => {
+    if (!supabase) return;
+    const channel = supabase
+      .channel('kelsasetu-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'bookings' },
+        (payload: any) => {
+          const r = payload.new;
+          if (!r || !r.id) return;
+          const mapped: Booking = {
+            id: r.id,
+            customerId: r.customer_id,
+            customerName: r.customer_name,
+            customerPhone: r.customer_phone,
+            workerId: r.worker_id,
+            workerName: r.worker_name,
+            categoryId: r.category_id,
+            serviceTitle: r.service_title,
+            address: r.address,
+            location: r.location,
+            scheduledDate: r.scheduled_date,
+            scheduledTime: r.scheduled_time,
+            notes: r.notes ?? '',
+            baseAmount: r.base_amount,
+            platformFee: r.platform_fee,
+            totalAmount: r.total_amount,
+            paymentMethod: r.payment_method,
+            paymentStatus: r.payment_status,
+            transactionId: r.transaction_id ?? undefined,
+            status: r.status,
+            createdAt: r.created_at,
+            rated: Boolean(r.rated),
+            rating: r.rating ?? undefined,
+            reviewComment: r.review_comment ?? undefined,
+          };
+
+          setData((prev) => {
+            const exists = prev.bookings.some((b) => b.id === mapped.id);
+            const nextBookings = exists
+              ? prev.bookings.map((b) => (b.id === mapped.id ? mapped : b))
+              : [mapped, ...prev.bookings];
+
+            if (!exists && payload.eventType === 'INSERT') {
+              if (prev.session?.role === 'worker' && prev.session.userId === mapped.workerId) {
+                const msg = `${mapped.customerName} booked "${mapped.serviceTitle}" (${mapped.scheduledDate} · ${mapped.scheduledTime})`;
+                showBrowserNotification('🔔 New Job Booking!', msg);
+                addToast('success', `New Booking ${mapped.id}: ${mapped.serviceTitle}`);
+              } else if (prev.session?.role === 'admin') {
+                addToast('info', `New booking ${mapped.id} for ${mapped.workerName}`);
+              }
+            } else if (exists && payload.eventType === 'UPDATE') {
+              if (prev.session?.role === 'customer' && prev.session.userId === mapped.customerId) {
+                showBrowserNotification(
+                  `Booking ${mapped.id} Update`,
+                  `${mapped.workerName} marked your job as ${mapped.status.replace('_', ' ')}`
+                );
+              }
+            }
+
+            return { ...prev, bookings: nextBookings };
+          });
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'workers' },
+        (payload: any) => {
+          const r = payload.new;
+          if (!r || !r.id) return;
+          const mappedWorker: Worker = {
+            id: r.id,
+            name: r.name,
+            phone: r.phone,
+            email: r.email,
+            password: r.password,
+            categoryId: r.category_id,
+            customServiceName: r.custom_service_name ?? undefined,
+            location: r.location,
+            city: r.city,
+            lat: r.lat ?? undefined,
+            lng: r.lng ?? undefined,
+            currentAddress: r.current_address ?? undefined,
+            permanentAddress: r.permanent_address ?? undefined,
+            photoUrl: r.photo_url ?? undefined,
+            aadhaarNumber: r.aadhaar_number ?? undefined,
+            aadhaarImageUrl: r.aadhaar_image_url ?? undefined,
+            experienceYears: r.experience_years,
+            baseRate: r.base_rate,
+            bio: r.bio,
+            skills: r.skills ?? [],
+            isActive: r.is_active,
+            isVerified: r.is_verified,
+            isSuspended: r.is_suspended,
+            rating: Number(r.rating),
+            reviewCount: r.review_count,
+            completedJobs: r.completed_jobs,
+            joinedDate: r.joined_date,
+            availabilityHours: r.availability_hours,
+            avatarBg: r.avatar_bg,
+            portfolio: r.portfolio ?? [],
+            reviews: r.reviews ?? [],
+          };
+          setData((prev) => {
+            const exists = prev.workers.some((w) => w.id === mappedWorker.id);
+            return {
+              ...prev,
+              workers: exists
+                ? prev.workers.map((w) => (w.id === mappedWorker.id ? mappedWorker : w))
+                : [mappedWorker, ...prev.workers],
+            };
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase?.removeChannel(channel);
+    };
+  }, [addToast]);
 
   const openAuth = (defaultRole: UserRole = 'customer', defaultMode: 'login' | 'signup' = 'login') => {
     setAuthRole(defaultRole);

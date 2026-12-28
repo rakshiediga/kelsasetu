@@ -419,12 +419,24 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
               </div>
             </div>
 
-            <button
-              onClick={onClose}
-              className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm"
-            >
-              Done & View Bookings
-            </button>
+            <div className="flex flex-col gap-2.5">
+              <a
+                href={`https://wa.me/91${worker.phone.replace(/\D/g, '')}?text=${encodeURIComponent(
+                  `Namaskara ${worker.name}, I just booked you on KelsaSetu!\nBooking ID: ${confirmedBooking.id}\nService: ${confirmedBooking.serviceTitle}\nDate: ${confirmedBooking.scheduledDate} at ${confirmedBooking.scheduledTime}\nAddress: ${confirmedBooking.address}\nPayment: ${confirmedBooking.paymentStatus === 'paid' ? 'Paid Online' : 'Pay After Work'}`
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors"
+              >
+                Send Instant Alert on WhatsApp
+              </a>
+              <button
+                onClick={onClose}
+                className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm"
+              >
+                Done & View Bookings
+              </button>
+            </div>
           </div>
         )}
       </div>
