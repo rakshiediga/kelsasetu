@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   CreditCard,
@@ -50,6 +50,16 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
   const [upiId, setUpiId] = useState('name@okaxis');
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
+
+  useEffect(() => {
+    if (worker) {
+      setStep('details');
+      setConfirmedBooking(null);
+      setServiceTitle('');
+      setAddress('');
+      setNotes('');
+    }
+  }, [worker?.id]);
 
   if (!worker) return null;
 
@@ -455,19 +465,27 @@ export const BookingPaymentModal: React.FC<BookingPaymentModalProps> = ({
             </div>
 
             <div className="flex flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  const b = confirmedBooking;
-                  onClose();
-                  onOpenChat(b);
-                }}
-                className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
-              >
-                <MessageCircle className="w-4 h-4" /> Open Private In-App Chat
-              </button>
+              <div className="grid grid-cols-2 gap-2.5">
+                <a
+                  href={`tel:+91${worker.phone.replace(/\D/g, '')}`}
+                  className="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                >
+                  <Phone className="w-4 h-4" /> Call Worker
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const b = confirmedBooking;
+                    onClose();
+                    onOpenChat(b);
+                  }}
+                  className="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                >
+                  <MessageCircle className="w-4 h-4" /> Private Chat
+                </button>
+              </div>
               <p className="text-[11px] text-slate-500">
-                For your privacy, chat directly inside KelsaSetu (no WhatsApp sharing needed).
+                For your privacy, chat inside KelsaSetu or call directly (no WhatsApp sharing).
               </p>
               <button
                 onClick={onClose}
